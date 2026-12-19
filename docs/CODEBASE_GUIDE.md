@@ -137,8 +137,16 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `src/main.jsx` | App entry; configures axios to send cookies only to the API origin. |
 | `src/App.jsx` | Top-level page switching and the initial "am I logged in?" check. |
 | `src/config/env.js` | Validates the frontend's `VITE_*` variables at startup and exports them. |
-| `src/index.css`, `src/App.css` | Global styles. |
-| `src/pages/LandingPage.jsx` | Marketing page. |
+| `src/index.css`, `src/App.css` | Global styles; `index.css` imports the design tokens and maps them into Tailwind. |
+| `src/ui/tokens.css` | Design tokens (colours, easings, grid, fonts), the "lights on" paper palette and the shared component CSS (bracket, pill, underline link, cursor, route wipe, auth fields). |
+| `src/ui/index.jsx` | Reusable pieces: MonoLabel, Bracket, Counter, LiveClock, SplitText, Pill, UnderlineLink, CountUp, CustomCursor and the route-wipe hook. |
+| `src/ui/theme.jsx` | Lights (dark/paper) and Sound toggles, saved in localStorage, plus reduced-motion and test-environment checks. |
+| `src/ui/Header.jsx` | The fixed four-column site header with mobile overlay menu, and the 48px in-app bar. |
+| `src/ui/Loader.jsx` | The once-per-session `000 / 100` loader with expanding viewfinder brackets. |
+| `src/ui/Auth.jsx` | Shared shell and underline fields for login and signup. (+ `ui.test.jsx`) |
+| `src/webgl/` | The landing reel, loaded only on the landing route: `Reel.js` (Three.js scene, input, snapping, particles), `shaders.js` (bend, RGB split, stretch), `textures.js` (mock UI drawn to canvas), `features.js` (the 7 cards' copy), `LandingStage.jsx` (HUD, ghost title, info view, and the plain-list fallback). (+ `stage.test.jsx`) |
+| `src/workflow/workflow.css` | The builder skin (mono controls, hairline nodes, live edges, drawer), scoped to `.wf-root`. |
+| `src/pages/LandingPage.jsx` | The landing page: the lazy WebGL stage on top, then the dashboard preview, features, how it works, pricing, FAQ and footer. |
 | `src/pages/Login.jsx`, `Signup.jsx` | Authentication screens (email and Google). |
 | `src/pages/DashboardPage.jsx` | Metrics, recent calls with score/decision, upcoming follow-ups, not-interested list. (+ `.test.jsx`) |
 | `src/pages/WorkflowPage.jsx` | The workflow canvas orchestrator: load catalog, edit, save, validate, run. (+ `.test.jsx`) |
