@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "./ui/tokens.css";
+
+@theme {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-deep: var(--deep);
+  --font-mono: var(--mono);
+}
 
 /* If you are using custom utilities or fonts, you can add them below */
 .text-gradient {

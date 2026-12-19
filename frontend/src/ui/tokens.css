@@ -1,0 +1,73 @@
+/* CallIQ design system tokens: dark editorial look. Nothing is ever linear. */
+:root {
+  --bg: #0b0b0b; --text: #ecece8; --paper: #b9b9b9; --ink: #0d0d0d; --mute: #242424;
+  --rule: #8c8c8a; --ghost: #a2a2a0; --accent: #133dfb; --deep: #0626b8;
+  --on-accent: #fff; --btnfg: #f2f2f0; --dot: rgba(236, 236, 232, 0.07);
+  --expo: cubic-bezier(.16, 1, .3, 1); --quart: cubic-bezier(.25, 1, .5, 1); --inout: cubic-bezier(.65, 0, .35, 1);
+  --m: 40px; --gutter: 24px; --top: 76px;
+  --sans: 'Neue Haas Grotesk Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (max-width: 767px) { :root { --m: 20px; --top: 20px; } }
+
+/* "Lights on": the paper palette. */
+html[data-theme='paper'] {
+  --bg: #b9b9b9; --text: #0d0d0d; --paper: #0b0b0b; --ink: #ecece8; --mute: #d4d4d2;
+  --rule: #5a5a58; --ghost: #3a3a38; --dot: rgba(13, 13, 13, 0.1);
+}
+html { background: var(--bg); color: var(--text); transition: background-color .6s var(--inout), color .6s var(--inout); }
+body { background: var(--bg); color: var(--text); }
+html.themed * { transition-property: background-color, border-color, color, fill, stroke; transition-duration: .6s; transition-timing-function: var(--inout); }
+
+.ds-sans { font-family: var(--sans); }
+.ds-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); padding-inline: var(--m); }
+.ds-mono {
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; text-transform: uppercase;
+  letter-spacing: .04em; opacity: .6; transition: opacity .3s var(--quart);
+}
+.ds-mono:hover, .ds-mono[data-active='true'] { opacity: 1; }
+.ds-mono.ds-block { display: inline-block; padding: 1px 6px; }
+.ds-mono[data-active='true'].ds-block { background: var(--text); color: var(--bg); opacity: 1; }
+
+/* Bracket: four corner ticks around any element */
+.ds-bracket { position: relative; }
+.ds-bracket > i { position: absolute; width: 9px; height: 9px; border: 0 solid currentColor; pointer-events: none; }
+.ds-bracket > i:nth-of-type(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.ds-bracket > i:nth-of-type(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.ds-bracket > i:nth-of-type(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.ds-bracket > i:nth-of-type(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* SplitText: each line sits in an overflow-hidden mask */
+.ds-split-line { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+.ds-split-inner { display: inline-block; will-change: transform; }
+
+/* Pill */
+.ds-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 14px 28px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+  transition: background-color .4s var(--expo), transform .4s var(--expo);
+}
+.ds-pill:hover:not(:disabled) { background: var(--deep); transform: scale(1.02); }
+.ds-pill:disabled { opacity: .35; cursor: not-allowed; }
+.ds-pill.ds-outline { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--rule); }
+.ds-pill.ds-outline:hover:not(:disabled) { background: var(--text); color: var(--bg); }
+
+/* UnderlineLink: the line draws in left to right on hover */
+.ds-ul { position: relative; display: inline-block; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: none; }
+.ds-ul::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--expo); }
+.ds-ul:hover::after, .ds-ul:focus-visible::after { transform: scaleX(1); }
+
+/* Custom cursor: white dot that grows into a ring; only when a mouse is present */
+.ds-cursor { position: fixed; left: 0; top: 0; z-index: 9999; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; transition: width .35s var(--expo), height .35s var(--expo), margin .35s var(--expo), background-color .35s, border-color .35s; border: 1px solid transparent; }
+.ds-cursor[data-ring='true'] { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: transparent; border-color: #fff; }
+html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor [role='button'] { cursor: none; }
+html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor: text; }
+
+/* Route wipe: a quick black curtain between pages */
+.ds-wipe { position: fixed; inset: 0; z-index: 9990; background: #0b0b0b; pointer-events: none; clip-path: inset(100% 0 0 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.themed * { transition-duration: .01s; }
+  .ds-ul::after, .ds-pill { transition-duration: .01s; }
+}

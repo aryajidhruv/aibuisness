@@ -9,6 +9,7 @@ import Signup from './pages/Signup'
 import DialerPage from './pages/DialerPage'
 import WorkflowPage from './pages/WorkflowPage'
 import React from 'react'
+import { CustomCursor, useRouteWipe } from './ui'
 import axios from 'axios'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
@@ -29,13 +30,14 @@ export default function App() {
   const [campaign, setCampaign] = useState(null)
   const [authChecked, setAuthChecked] = useState(false) // ✅ pehle check karo, phir render karo
 
-  const navigate = (to, data) => {
+  const wipe = useRouteWipe()
+  const navigate = (to, data) => wipe.run(() => {
     if (data) setCampaign(data)
     setPage(to)
     if (PRIVATE_PAGES.includes(to)) setLoggedIn(true)
     window.history.replaceState(null, '', PRIVATE_PAGES.includes(to) ? `#/${to}` : window.location.pathname)
     window.scrollTo(0, 0)
-  }
+  })
 
   // ✅ App load hote hi cookie check karo
   useEffect(() => {
@@ -83,6 +85,8 @@ export default function App() {
 
   return (
     <>
+      {wipe.node}
+      <CustomCursor />
       {page === 'landing' && <LandingPage navigate={navigate} loggedIn={loggedIn} />}
       {page === 'onboarding' && <OnboardingPage navigate={navigate} />}
       {page === 'dashboard' && (
