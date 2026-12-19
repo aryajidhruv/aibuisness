@@ -52,6 +52,15 @@ async function recordCall(call, lead) {
  * @param {object} p.decision  { action, leadStatus, reason, score, nextCallAt, smsText, doNotCall, incrementFollowUp, keepSchedule }
  * @param {string} [p.lastCallStatus] value for lead.lastCallStatus, if this decision also ends a call
  */
+async function suppressLead({ userId, lead, reason, now = new Date() }) {
+  await Lead.updateOne({ _id: lead._id }, { $set: { status: 'not_interested', nextCallAt: null } });
+  await NotInterested.updateOne(
+    { userId, leadId: lead._id },
+    { $set: { doNotCall: true }, $setOnInsert: { phone: lead.phone, score: null, reason, date: now } },
+    { upsert: true }
+  );
+}
+
 async function applyDecision({ userId, lead, key, callRef = null, runId, nodeId, decision: d, lastCallStatus, smsProvider, logger, now = new Date() }) {
   let decision;
   try {
@@ -88,7 +97,11 @@ async function applyDecision({ userId, lead, key, callRef = null, runId, nodeId,
         await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'sent', smsId: id } });
       } catch (err) {
         logger?.error({ err, key }, 'SMS failed');
-        await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'failed', smsError: err.message } });
+        await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'failed', smsError: err.message, ...(err.code ? { smsErrorCode: Number(err.code) } : {}) } });
+        // The recipient replied STOP at some point: never contact them again, by call or text.
+        if (Number(err.code) === 21610) {
+          await suppressLead({ userId, lead, reason: 'Recipient opted out of SMS (Twilio 21610)', now });
+        }
       }
     }
   }
@@ -126,4 +139,4 @@ async function processCompletedCall(call, { smsProvider, rules = DEFAULT_RULES, 
   return applyDecision({ userId, lead, key: callId, callRef: callId, decision: d, lastCallStatus, smsProvider, logger, now });
 }
 
-module.exports = { processCompletedCall, applyDecision, recordCall };
+module.exports = { processCompletedCall, applyDecision, recordCall, suppressLead };

@@ -3,6 +3,7 @@ const logger = require('../../lib/logger');
 const { createMockCallProvider } = require('./mockCallProvider');
 const { createVapiCallProvider } = require('./vapiCallProvider');
 const { createMockSmsProvider } = require('./mockSmsProvider');
+const { createTwilioSmsProvider } = require('./twilioSmsProvider');
 const { processCompletedCall } = require('../callPipeline');
 const { parseAnalysis, analyzeTranscriptWithLlm } = require('../callAnalysis');
 const Lead = require('../../Models/lead');
@@ -15,7 +16,21 @@ const rules = Object.freeze({
   callingEndHour: config.CALLING_END_HOUR,
 });
 
-const smsProvider = createMockSmsProvider({ logger });
+const smsProvider =
+  config.SMS_PROVIDER === 'twilio'
+    ? createTwilioSmsProvider({
+        accountSid: config.TWILIO_ACCOUNT_SID,
+        authToken: config.TWILIO_AUTH_TOKEN,
+        from: config.TWILIO_FROM_NUMBER,
+        messagingServiceSid: config.TWILIO_MESSAGING_SERVICE_SID,
+        statusCallbackUrl: `${config.PUBLIC_BASE_URL.replace(/\/$/, '')}/api/sms/twilio-status`,
+        logger,
+      })
+    : createMockSmsProvider({ logger });
+
+if (config.TELEPHONY_PROVIDER === 'vapi' && !config.OPENAI_API_KEY) {
+  logger.warn('TELEPHONY_PROVIDER=vapi but OPENAI_API_KEY is not set: connected calls cannot be scored unless Vapi returns structured data');
+}
 
 /**
  * Entry point for every finished call, real or simulated. It resolves the analysis
@@ -76,4 +91,4 @@ const workflowDeps = {
     }))),
 };
 
-module.exports = { callProvider, handleCallCompleted, rules, enforceHours, workflowDeps };
+module.exports = { smsProvider, callProvider, handleCallCompleted, rules, enforceHours, workflowDeps };

@@ -10,7 +10,7 @@ const { campaignLimiter } = require('../middleware/rateLimit');
 const { uploadLeads } = require('../controllers/leadController');
 const { getLatestBatch } = require('../services/leadService');
 const { checkCallable } = require('../services/callEligibility');
-const { outcomeFromVapi } = require('../services/providers/vapiCallProvider');
+const { completionFromVapi } = require('../services/providers/vapiCallProvider');
 const { SCENARIO_NAMES } = require('../services/providers/mockCallProvider');
 const { callProvider, handleCallCompleted, rules, enforceHours } = require('../services/providers');
 const Campaign = require('../Models/campaign');
@@ -110,22 +110,7 @@ router.post('/vapi-webhook', verifyVapiSecret, async (req, res) => {
       return res.sendStatus(200);
     }
 
-    const { startedAt, endedAt } = message.call;
-    const duration = endedAt && startedAt ? Math.round((new Date(endedAt) - new Date(startedAt)) / 1000) : 0;
-
-    const result = await handleCallCompleted({
-      userId: lead.userId,
-      leadId: lead._id,
-      callId,
-      provider: 'vapi',
-      outcome: outcomeFromVapi(message.endedReason, { duration, transcript: message.transcript }),
-      endedReason: message.endedReason,
-      duration,
-      transcript: message.transcript,
-      recordingUrl: message.recordingUrl,
-      summary: message.summary,
-      rawAnalysis: message.analysis?.structuredData, // used if Vapi supplies one; otherwise we analyze the transcript
-    });
+    const result = await handleCallCompleted(completionFromVapi(message, lead));
     req.log.info({ callId, duplicate: result.duplicate }, 'end-of-call-report processed');
   }
 

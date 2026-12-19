@@ -43,13 +43,12 @@ Do not add any other keys or any text outside the JSON.`;
  * Ask an OpenAI model to analyze a transcript, then validate the result.
  * `fetchImpl` is injectable for tests.
  */
-async function analyzeTranscriptWithLlm({ transcript, timezone, now = new Date(), apiKey, model = 'gpt-4o-mini', fetchImpl = fetch }) {
+async function analyzeTranscriptWithLlm({ transcript, timezone, now = new Date(), apiKey, model = 'gpt-4o-mini', fetchImpl = fetch, retryDelayMs = 1000 }) {
   if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured' };
   if (!transcript || !transcript.trim()) return { ok: false, error: 'Empty transcript' };
 
-  let res;
-  try {
-    res = await fetchImpl('https://api.openai.com/v1/chat/completions', {
+  const request = () =>
+    fetchImpl('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       signal: AbortSignal.timeout(30000),
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -63,9 +62,23 @@ async function analyzeTranscriptWithLlm({ transcript, timezone, now = new Date()
         ],
       }),
     });
-  } catch (err) {
-    return { ok: false, error: `LLM request failed: ${err.message}` };
+
+  // Retry once on network errors, rate limits and 5xx; other 4xx (bad key, bad request) will not improve.
+  let res;
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, retryDelayMs));
+    try {
+      res = await request();
+    } catch (err) {
+      lastError = `LLM request failed: ${err.message}`;
+      res = null;
+      continue;
+    }
+    if (res.status === 429 || res.status >= 500) { lastError = `LLM responded ${res.status}`; continue; }
+    break;
   }
+  if (!res) return { ok: false, error: lastError };
 
   if (!res.ok) return { ok: false, error: `LLM responded ${res.status}` };
   const body = await res.json().catch(() => null);

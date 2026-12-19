@@ -19,6 +19,7 @@ const leadRoutes = require('./routes/leads');
 const voiceRoutes = require('./routes/voice');
 const dashboardRoutes = require('./routes/dashboard');
 const workflowRoutes = require('./routes/workflows');
+const smsRoutes = require('./routes/sms');
 
 const app = express();
 
@@ -39,6 +40,8 @@ app.use(
 );
 
 app.use(globalLimiter);
+// Twilio posts form-encoded bodies and signs them; this router parses its own body, so it is mounted before the JSON parser
+app.use('/api/sms', smsRoutes);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.use(passport.initialize());

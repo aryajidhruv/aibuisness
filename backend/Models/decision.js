@@ -25,6 +25,8 @@ const decisionSchema = new mongoose.Schema(
     smsStatus: { type: String, enum: [null, 'sending', 'sent', 'failed'], default: null },
     smsId: String,
     smsError: String,
+    smsErrorCode: Number, // provider error code (e.g. Twilio 21610 = recipient opted out)
+    smsDeliveryStatus: String, // latest delivery status reported by the provider's callback
 
     applied: { type: Boolean, default: false }, // lead + suppression list updated
   },

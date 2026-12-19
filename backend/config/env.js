@@ -29,6 +29,12 @@ const schema = z
     MOCK_CALL_DELAY_MS: z.coerce.number().int().min(0).default(1500),
     // Real calls always respect calling hours; the mock ignores them unless this is true
     ENFORCE_CALLING_HOURS_IN_MOCK: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    // SMS: "mock" logs only; "twilio" sends real texts
+    SMS_PROVIDER: z.enum(['mock', 'twilio']).default('mock'),
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_FROM_NUMBER: z.string().optional(),
+    TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
     OPENAI_API_KEY: z.string().optional().transform((v) => v || undefined),
 
     // Job queue (BullMQ on Redis)
@@ -60,6 +66,14 @@ const schema = z
     if (env.TELEPHONY_PROVIDER === 'vapi') {
       for (const key of ['VAPI_API_KEY', 'VAPI_ASSISTANT_ID', 'VAPI_PHONE_NUMBER_ID']) {
         if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when TELEPHONY_PROVIDER=vapi' });
+      }
+    }
+    if (env.SMS_PROVIDER === 'twilio') {
+      for (const key of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN']) {
+        if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when SMS_PROVIDER=twilio' });
+      }
+      if (!env.TWILIO_FROM_NUMBER && !env.TWILIO_MESSAGING_SERVICE_SID) {
+        ctx.addIssue({ code: 'custom', path: ['TWILIO_FROM_NUMBER'], message: 'TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID is required when SMS_PROVIDER=twilio' });
       }
     }
     if (env.NODE_ENV === 'production' && env.TELEPHONY_PROVIDER === 'vapi' && !env.VAPI_WEBHOOK_SECRET) {

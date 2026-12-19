@@ -12,7 +12,7 @@ function startWorker({ provider, onCompleted, rules, enforceHours, logger, workf
 
   const worker = new Worker(
     config.QUEUE_NAME,
-    (job) => (job.name === 'sweep' ? sweepDueLeads({ queue }) : processDial(job, deps)),
+    (job) => (job.name === 'sweep' ? sweepDueLeads({ queue, provider, onCompleted, logger }) : processDial(job, deps)),
     {
       connection: redisConnection(),
       concurrency: config.WORKER_CONCURRENCY,
