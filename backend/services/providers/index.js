@@ -28,8 +28,8 @@ const smsProvider =
       })
     : createMockSmsProvider({ logger });
 
-if (config.TELEPHONY_PROVIDER === 'vapi' && !config.OPENAI_API_KEY) {
-  logger.warn('TELEPHONY_PROVIDER=vapi but OPENAI_API_KEY is not set: connected calls cannot be scored unless Vapi returns structured data');
+if (config.TELEPHONY_PROVIDER === 'vapi' && !(config.LLM_API_KEY || config.OPENAI_API_KEY)) {
+  logger.warn('TELEPHONY_PROVIDER=vapi but no LLM key (LLM_API_KEY / OPENAI_API_KEY) is set: connected calls cannot be scored unless Vapi returns structured data');
 }
 
 /**
@@ -47,7 +47,9 @@ async function handleCallCompleted(input) {
       : await analyzeTranscriptWithLlm({
           transcript: input.transcript,
           timezone: (await Lead.findById(input.leadId).select('timezone'))?.timezone ?? config.DEFAULT_TIMEZONE,
-          apiKey: config.OPENAI_API_KEY,
+          apiKey: config.LLM_API_KEY || config.OPENAI_API_KEY,
+          baseUrl: config.LLM_BASE_URL,
+          model: config.LLM_MODEL,
         });
     if (result.ok) analysis = result.data;
     else {

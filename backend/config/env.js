@@ -39,6 +39,11 @@ const schema = z
     TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
     // Developer testing only: these numbers can be called repeatedly, at any hour (comma separated, E.164)
     TEST_PHONE_NUMBERS: z.string().optional(),
+    // Transcript scoring uses any OpenAI-compatible chat API. Defaults to OpenAI; for Google Gemini use
+    // LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai and a Gemini model name.
+    LLM_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
+    LLM_MODEL: z.string().min(1).default('gpt-4o-mini'),
+    LLM_API_KEY: z.string().optional().transform((v) => v || undefined),
     OPENAI_API_KEY: z.string().optional().transform((v) => v || undefined),
 
     // Job queue (BullMQ on Redis)

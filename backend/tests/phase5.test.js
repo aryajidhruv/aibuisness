@@ -105,3 +105,17 @@ test('reconciler finishes calls whose webhook never arrived, and only those that
     await mongoose.disconnect();
   }
 });
+
+test('LLM analysis can target another OpenAI-compatible API (e.g. Gemini) with its own model', async () => {
+  const seen = {};
+  const good = JSON.stringify({ score: 70, reason: 'ok', callback_time: null, do_not_call: false, language: 'English' });
+  const fetchImpl = async (url, init) => { seen.url = url; seen.body = JSON.parse(init.body); seen.auth = init.headers.Authorization; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: good } }] }) }; };
+  const r = await analyzeTranscriptWithLlm({
+    transcript: 'hi', timezone: 'UTC', apiKey: 'gem-key', fetchImpl,
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'some-gemini-model',
+  });
+  assert.equal(r.ok, true);
+  assert.equal(seen.url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+  assert.equal(seen.body.model, 'some-gemini-model');
+  assert.equal(seen.auth, 'Bearer gem-key');
+});

@@ -43,12 +43,12 @@ Do not add any other keys or any text outside the JSON.`;
  * Ask an OpenAI model to analyze a transcript, then validate the result.
  * `fetchImpl` is injectable for tests.
  */
-async function analyzeTranscriptWithLlm({ transcript, timezone, now = new Date(), apiKey, model = 'gpt-4o-mini', fetchImpl = fetch, retryDelayMs = 1000 }) {
-  if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured' };
+async function analyzeTranscriptWithLlm({ transcript, timezone, now = new Date(), apiKey, model = 'gpt-4o-mini', baseUrl = 'https://api.openai.com/v1', fetchImpl = fetch, retryDelayMs = 1000 }) {
+  if (!apiKey) return { ok: false, error: 'No LLM API key is configured (LLM_API_KEY or OPENAI_API_KEY)' };
   if (!transcript || !transcript.trim()) return { ok: false, error: 'Empty transcript' };
 
   const request = () =>
-    fetchImpl('https://api.openai.com/v1/chat/completions', {
+    fetchImpl(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST',
       signal: AbortSignal.timeout(30000),
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
