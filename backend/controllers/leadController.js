@@ -38,6 +38,7 @@ const uploadLeads = (serialize) => async (req, res) => {
   res.json({
     success: true,
     message: `${imported.leads.length} leads ready (${imported.created} new, ${report.invalid} invalid rows skipped)`,
+    uploadId: imported.uploadId,
     leads: imported.leads.map(serialize),
     report,
   });

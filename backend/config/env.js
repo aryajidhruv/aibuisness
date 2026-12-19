@@ -42,6 +42,10 @@ const schema = z
     DIAL_ATTEMPTS: z.coerce.number().int().min(1).default(3),
     DIAL_BACKOFF_MS: z.coerce.number().int().min(100).default(30000),
 
+    // Workflow runs
+    WORKFLOW_CONCURRENCY: z.coerce.number().int().min(1).default(2),
+    WORKFLOW_CALL_TIMEOUT_MS: z.coerce.number().int().min(1000).default(600000), // how long a Voice Call step waits for results
+
     // Business rules
     MAX_FOLLOW_UPS: z.coerce.number().int().min(0).default(3),
     MAX_CALL_ATTEMPTS: z.coerce.number().int().min(1).default(3),

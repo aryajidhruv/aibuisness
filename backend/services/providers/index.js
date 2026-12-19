@@ -6,6 +6,7 @@ const { createMockSmsProvider } = require('./mockSmsProvider');
 const { processCompletedCall } = require('../callPipeline');
 const { parseAnalysis, analyzeTranscriptWithLlm } = require('../callAnalysis');
 const Lead = require('../../Models/lead');
+const { enqueueBulk, dialJobId } = require('../../queue');
 
 const rules = Object.freeze({
   maxFollowUps: config.MAX_FOLLOW_UPS,
@@ -40,7 +41,12 @@ async function handleCallCompleted(input) {
     }
   }
 
-  return processCompletedCall({ ...input, analysis, analysisError }, { smsProvider, rules, logger });
+  // A call placed by a workflow run is only recorded: the workflow's nodes decide what happens next.
+  // Every other call (campaign, scheduled follow-up) is decided by the rules engine.
+  const placedBy = await Lead.findById(input.leadId).select('lastCallRunId').lean();
+  const recordOnly = Boolean(placedBy?.lastCallRunId);
+
+  return processCompletedCall({ ...input, analysis, analysisError }, { smsProvider, rules, logger, recordOnly });
 }
 
 const callProvider =
@@ -55,4 +61,19 @@ const callProvider =
 // Real calls always respect calling hours. The mock skips them (so demos work at any time) unless told not to.
 const enforceHours = config.TELEPHONY_PROVIDER === 'vapi' || config.ENFORCE_CALLING_HOURS_IN_MOCK;
 
-module.exports = { callProvider, handleCallCompleted, rules, enforceHours };
+// Everything a workflow run needs from the outside world
+const workflowDeps = {
+  smsProvider,
+  rules,
+  enforceHours,
+  callTimeoutMs: config.WORKFLOW_CALL_TIMEOUT_MS,
+  pollMs: 1000,
+  dialLeads: (leadIds, { runId, nodeId, userId }) =>
+    enqueueBulk(leadIds.map((leadId) => ({
+      name: 'dial',
+      data: { leadId, userId, runId },
+      opts: { jobId: dialJobId('wf', leadId, `${runId}-${nodeId}`) },
+    }))),
+};
+
+module.exports = { callProvider, handleCallCompleted, rules, enforceHours, workflowDeps };

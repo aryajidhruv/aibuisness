@@ -32,7 +32,7 @@ function decideNextStep({ outcome, analysis, lead, now = new Date(), rules = DEF
   const decision = (action, leadStatus, reason, extra = {}) => ({
     action, leadStatus, reason,
     score: analysis?.score ?? null,
-    nextCallAt: null, smsText: null, doNotCall: false, incrementFollowUp: false,
+    nextCallAt: null, smsText: null, doNotCall: false, incrementFollowUp: false, keepSchedule: false,
     ...extra,
   });
 
@@ -42,17 +42,7 @@ function decideNextStep({ outcome, analysis, lead, now = new Date(), rules = DEF
   }
 
   // ---- Call did not connect ----
-  if (NOT_CONNECTED.has(outcome)) {
-    if (lead.attempts >= r.maxAttempts) {
-      return decision('mark_unreachable', 'unreachable', `No contact after ${lead.attempts} attempts (last: ${outcome}); giving up`);
-    }
-    const retryAt = nextWindowStart(addDaysLocal(now, 1, tz), tz, ...window);
-    return decision('retry_later', 'contacted', `${outcome.replace('_', ' ')} on attempt ${lead.attempts}/${r.maxAttempts}; retry ${fmt(retryAt, tz)}`, {
-      nextCallAt: retryAt,
-      // A technical failure is not the customer's fault: retry quietly without texting them
-      smsText: outcome === 'failed' ? null : smsTemplates.willCallLater(lead.name),
-    });
-  }
+  if (NOT_CONNECTED.has(outcome)) return retryDecision({ outcome, lead, now, rules: r });
 
   // ---- Call connected: need a valid analysis to decide anything ----
   if (!analysis) {
@@ -77,8 +67,23 @@ function decideNextStep({ outcome, analysis, lead, now = new Date(), rules = DEF
   }
 
   // score >= 60: follow up, unless we've already followed up enough
+  return followUpDecision({ analysis, lead, now, rules: r });
+}
+
+const baseDecision = (action, leadStatus, reason, score, extra = {}) => ({
+  action, leadStatus, reason, score,
+  nextCallAt: null, smsText: null, doNotCall: false, incrementFollowUp: false, keepSchedule: false,
+  ...extra,
+});
+
+/** Schedule the next call after a connected call (callback_time, else +2/+3 days), honouring the follow-up cap. */
+function followUpDecision({ analysis, lead, now = new Date(), rules = DEFAULT_RULES }) {
+  const r = { ...DEFAULT_RULES, ...rules };
+  const tz = lead.timezone;
+  const { score } = analysis;
+
   if (lead.followUpCount >= r.maxFollowUps) {
-    return decision('stop_follow_up_cap', 'contacted', `Score ${score} but follow-up cap reached (${lead.followUpCount}/${r.maxFollowUps}); not scheduling another call`);
+    return baseDecision('stop_follow_up_cap', 'contacted', `Score ${score} but follow-up cap reached (${lead.followUpCount}/${r.maxFollowUps}); not scheduling another call`, score);
   }
 
   const defaultDays = score >= 80 ? 2 : 3;
@@ -97,12 +102,28 @@ function decideNextStep({ outcome, analysis, lead, now = new Date(), rules = DEF
   }
   if (!target) target = addDaysLocal(now, defaultDays, tz);
 
-  const nextCallAt = nextWindowStart(target, tz, ...window);
+  const nextCallAt = nextWindowStart(target, tz, r.callingStartHour, r.callingEndHour);
   const moved = nextCallAt.getTime() !== target.getTime();
 
-  return decision('schedule_follow_up', 'follow_up',
+  return baseDecision('schedule_follow_up', 'follow_up',
     `Score ${score} >= 60: follow-up ${fmt(nextCallAt, tz)} (${source}${moved ? `; moved into ${r.callingStartHour}:00-${r.callingEndHour}:00 calling hours` : ''})`,
-    { nextCallAt, incrementFollowUp: true });
+    score, { nextCallAt, incrementFollowUp: true });
 }
 
-module.exports = { decideNextStep, DEFAULT_RULES };
+/** After a call that did not connect: retry tomorrow, or give up after maxAttempts. `sms` controls the "we'll call later" text. */
+function retryDecision({ outcome, lead, now = new Date(), rules = DEFAULT_RULES, sms = true }) {
+  const r = { ...DEFAULT_RULES, ...rules };
+  const tz = lead.timezone;
+
+  if (lead.attempts >= r.maxAttempts) {
+    return baseDecision('mark_unreachable', 'unreachable', `No contact after ${lead.attempts} attempts (last: ${outcome}); giving up`, null);
+  }
+  const retryAt = nextWindowStart(addDaysLocal(now, 1, tz), tz, r.callingStartHour, r.callingEndHour);
+  return baseDecision('retry_later', 'contacted', `${outcome.replace('_', ' ')} on attempt ${lead.attempts}/${r.maxAttempts}; retry ${fmt(retryAt, tz)}`, null, {
+    nextCallAt: retryAt,
+    // A technical failure is not the customer's fault: retry quietly without texting them
+    smsText: sms && outcome !== 'failed' ? smsTemplates.willCallLater(lead.name) : null,
+  });
+}
+
+module.exports = { decideNextStep, followUpDecision, retryDecision, baseDecision, DEFAULT_RULES };

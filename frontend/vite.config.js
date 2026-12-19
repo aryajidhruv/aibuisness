@@ -8,4 +8,9 @@ export default defineConfig({
     react(), // <-- This must perfectly match the variable name imported above
     tailwindcss()
   ],
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    globals: true,
+  },
 })

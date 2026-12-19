@@ -18,6 +18,7 @@ const authRoutes = require('./routes/auth');
 const leadRoutes = require('./routes/leads');
 const voiceRoutes = require('./routes/voice');
 const dashboardRoutes = require('./routes/dashboard');
+const workflowRoutes = require('./routes/workflows');
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
 app.use('/api/voice', voiceRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/workflows', workflowRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

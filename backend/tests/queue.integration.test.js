@@ -1,5 +1,15 @@
 // Needs MongoDB. Run with: TEST_MONGO_URI=mongodb://127.0.0.1:27017/calliq_test npm test
 // The last test also needs Redis: TEST_REDIS_URL=redis://127.0.0.1:6379
+// The queue test must run on its own private queue, never the real "calls" queue a dev server may be consuming.
+// config/env.js is validated once at import time, so these have to be set before ANY other require.
+if (process.env.TEST_REDIS_URL) {
+  Object.assign(process.env, {
+    REDIS_URL: process.env.TEST_REDIS_URL,
+    QUEUE_NAME: `test-${process.pid}-${Date.now()}`,
+    SWEEP_INTERVAL_MS: '1000',
+    LOG_LEVEL: process.env.LOG_LEVEL || 'silent',
+  });
+}
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
@@ -190,12 +200,11 @@ test('sweeper unsticks calls that never reported back, without inventing a decis
 
 // ---------------- real Redis + real worker ----------------
 test('end to end: a due follow-up is picked up by the sweeper, dialed by a real worker and decided', redisOpts, async () => {
-  process.env.QUEUE_NAME = `test-${Date.now()}`;
-  process.env.REDIS_URL = REDIS;
-  process.env.SWEEP_INTERVAL_MS = '1000';
-  // config is validated at import time, so load the queue modules only now
+  // config requires these to exist; the values are irrelevant to this test
   for (const [k, v] of Object.entries({ MONGO_URI: MONGO, JWT_SECRET: 'x'.repeat(20), CLIENT_URL: 'http://localhost:5173', PUBLIC_BASE_URL: 'http://localhost:5001',
-    GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'x', GOOGLE_CALLBACK_URL: 'http://localhost:5001/cb', LOG_LEVEL: 'silent' })) process.env[k] ??= v;
+    GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'x', GOOGLE_CALLBACK_URL: 'http://localhost:5001/cb' })) process.env[k] ??= v;
+  const config = require('../config/env');
+  assert.match(config.QUEUE_NAME, /^test-/, 'test must not use a real queue');
   const { startWorker } = require('../queue/worker');
   const { getQueue, closeQueue } = require('../queue');
   const logger = require('../lib/logger');

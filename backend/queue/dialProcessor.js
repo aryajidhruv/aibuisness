@@ -11,7 +11,7 @@ const IN_FLIGHT_MS = 10 * 60 * 1000;
  * deps: { provider, onCompleted, rules, enforceHours, logger, now }
  */
 async function processDial(job, { provider, onCompleted, rules, enforceHours, logger, now = () => new Date() }) {
-  const { leadId, userId } = job.data;
+  const { leadId, userId, runId = null } = job.data;
   const t = now();
 
   const lead = await Lead.findOne({ _id: leadId, userId });
@@ -58,9 +58,13 @@ async function processDial(job, { provider, onCompleted, rules, enforceHours, lo
     // Retries exhausted: count it as a failed attempt and let the rules decide (retry tomorrow, or unreachable).
     // Bounded by maxAttempts, so a broken provider can never create an endless loop.
     logger?.error({ leadId, err: err.message }, 'Dial failed permanently');
-    await Lead.updateOne({ _id: leadId }, { $set: { lastCallStatus: 'failed', lastCalledAt: t }, $inc: { attempts: 1 } });
+    const failedCallId = `dialfail-${job.id}`;
+    await Lead.updateOne(
+      { _id: leadId },
+      { $set: { lastCallStatus: 'failed', lastCalledAt: t, lastCallId: failedCallId, lastCallRunId: runId }, $inc: { attempts: 1 } }
+    );
     await onCompleted({
-      userId, leadId, callId: `dialfail-${job.id}`, provider: provider.name, outcome: 'failed',
+      userId, leadId, callId: failedCallId, provider: provider.name, outcome: 'failed',
       endedReason: `dial-failed: ${err.message}`.slice(0, 200), duration: 0,
     });
     return { failed: err.message };
@@ -70,7 +74,7 @@ async function processDial(job, { provider, onCompleted, rules, enforceHours, lo
     await Lead.updateOne(
       { _id: leadId },
       {
-        $set: { status: claimed.status === 'follow_up' ? 'follow_up' : 'contacted', nextCallAt: null, lastCallId: providerCallId, lastCallStatus: 'queued', lastCalledAt: new Date() },
+        $set: { status: claimed.status === 'follow_up' ? 'follow_up' : 'contacted', nextCallAt: null, lastCallId: providerCallId, lastCallRunId: runId, lastCallStatus: 'queued', lastCalledAt: new Date() },
         $inc: { attempts: 1 },
       }
     );

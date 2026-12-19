@@ -26,6 +26,9 @@ const leadSchema = new mongoose.Schema(
     lastCallId: { type: String },
     lastCallStatus: { type: String, enum: [...CALL_STATES, null], default: null },
     lastCalledAt: { type: Date, default: null },
+    // Set when a workflow run placed the call: its result is only recorded and the graph decides what happens.
+    // Null for campaign and scheduled follow-up calls, where the rules engine decides automatically.
+    lastCallRunId: { type: mongoose.Schema.Types.ObjectId, default: null },
     lastProcessedCallId: { type: String }, // idempotency guard for applying call decisions
   },
   { timestamps: true }

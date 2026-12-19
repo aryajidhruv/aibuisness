@@ -14,8 +14,8 @@ async function main() {
   let worker;
   if (config.RUN_WORKER) {
     const { startWorker } = require('./queue/worker');
-    const { callProvider, handleCallCompleted, rules, enforceHours } = require('./services/providers');
-    worker = startWorker({ provider: callProvider, onCompleted: handleCallCompleted, rules, enforceHours, logger });
+    const { callProvider, handleCallCompleted, rules, enforceHours, workflowDeps } = require('./services/providers');
+    worker = startWorker({ provider: callProvider, onCompleted: handleCallCompleted, rules, enforceHours, logger, workflowDeps });
     logger.info('Call worker started (embedded)');
   }
 

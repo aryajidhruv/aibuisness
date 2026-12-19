@@ -2,10 +2,11 @@ const { Worker } = require('bullmq');
 const config = require('../config/env');
 const { redisConnection } = require('./connection');
 const { getQueue } = require('./index');
+const { executeRun } = require('../services/workflow/engine');
 const { processDial } = require('./dialProcessor');
 const { sweepDueLeads } = require('./sweeper');
 
-function startWorker({ provider, onCompleted, rules, enforceHours, logger }) {
+function startWorker({ provider, onCompleted, rules, enforceHours, logger, workflowDeps }) {
   const queue = getQueue();
   const deps = { provider, onCompleted, rules, enforceHours, logger };
 
@@ -31,7 +32,17 @@ function startWorker({ provider, onCompleted, rules, enforceHours, logger }) {
     .then(() => queue.upsertJobScheduler('sweep', { every: config.SWEEP_INTERVAL_MS }, { name: 'sweep', opts: { attempts: 1 } }))
     .catch((err) => logger.error({ err: err.message }, 'Could not register sweep schedule'));
 
-  return { worker, close: () => worker.close() };
+  // Workflow runs: long-lived jobs on their own queue (see getWorkflowQueue)
+  const workflowWorker = new Worker(
+    `${config.QUEUE_NAME}-workflows`,
+    (job) => executeRun(job.data.runId, { ...workflowDeps, logger }).then((r) => ({ status: r.status })),
+    { connection: redisConnection(), concurrency: config.WORKFLOW_CONCURRENCY }
+  );
+  workflowWorker.on('completed', (job, r) => logger.info({ runId: job.data.runId, status: r?.status }, 'Workflow run finished'));
+  workflowWorker.on('failed', (job, err) => logger.error({ runId: job?.data?.runId, err: err.message }, 'Workflow run crashed'));
+  workflowWorker.on('error', (err) => logger.error({ err: err.message }, 'Workflow worker error'));
+
+  return { worker, workflowWorker, close: () => Promise.all([worker.close(), workflowWorker.close()]) };
 }
 
 module.exports = { startWorker };

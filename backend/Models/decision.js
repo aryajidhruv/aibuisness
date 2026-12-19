@@ -6,7 +6,12 @@ const decisionSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     leadId: { type: mongoose.Schema.Types.ObjectId, ref: 'Lead', required: true },
+    // Unique idempotency key. For automatic decisions it is the provider call id; for workflow
+    // actions it is `${callId}:${nodeId}` (or `${runId}:${nodeId}:${leadId}` when there was no call).
     callId: { type: String, required: true, unique: true },
+    callRef: { type: String, index: true }, // the call this decision is about (for joining to Call)
+    runId: { type: mongoose.Schema.Types.ObjectId, ref: 'WorkflowRun' },
+    nodeId: String,
     action: { type: String, required: true },
     leadStatus: { type: String, required: true },
     reason: { type: String, required: true },
@@ -14,6 +19,7 @@ const decisionSchema = new mongoose.Schema(
     nextCallAt: { type: Date, default: null },
     doNotCall: { type: Boolean, default: false },
     incrementFollowUp: { type: Boolean, default: false },
+    keepSchedule: { type: Boolean, default: false }, // leave the lead's nextCallAt untouched
 
     smsText: { type: String, default: null },
     smsStatus: { type: String, enum: [null, 'sending', 'sent', 'failed'], default: null },
