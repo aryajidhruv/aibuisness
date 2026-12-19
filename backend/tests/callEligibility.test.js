@@ -50,3 +50,21 @@ test('in-flight check can be skipped (the worker claims the lead atomically inst
   const recent = lead({ lastCallStatus: 'queued', lastCalledAt: new Date(NOW.getTime() - 60e3) });
   assert.equal(checkCallable(recent, { now: NOW, checkInFlight: false }).ok, true);
 });
+
+test('TEST_PHONE_NUMBERS can be called repeatedly at any hour, but only when not already in a call', () => {
+  const { isTestNumber } = require('../services/callEligibility');
+  const NIGHT = new Date('2026-03-10T20:00:00Z'); // 01:30 IST
+  const lead = { phone: '+919220289043', status: 'sms_sent', timezone: 'Asia/Kolkata', nextCallAt: new Date('2027-01-01') };
+  assert.equal(checkCallable(lead, { now: NIGHT }).ok, false);
+  process.env.TEST_PHONE_NUMBERS = ' +911111111111, +919220289043 ';
+  try {
+    assert.equal(isTestNumber('+919220289043'), true);
+    assert.equal(isTestNumber('+919999999999'), false);
+    assert.equal(checkCallable(lead, { now: NIGHT }).ok, true);
+    assert.equal(checkCallable({ ...lead, phone: '+919999999999' }, { now: NIGHT }).ok, false, 'other numbers keep every rule');
+    const live = { ...lead, lastCallStatus: 'in-progress', lastCalledAt: new Date(NIGHT.getTime() - 60000) };
+    assert.equal(checkCallable(live, { now: NIGHT }).reason, 'call_in_progress');
+  } finally {
+    delete process.env.TEST_PHONE_NUMBERS;
+  }
+});

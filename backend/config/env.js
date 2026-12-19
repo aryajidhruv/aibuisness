@@ -37,6 +37,8 @@ const schema = z
     TWILIO_AUTH_TOKEN: z.string().optional(),
     TWILIO_FROM_NUMBER: z.string().optional(),
     TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
+    // Developer testing only: these numbers can be called repeatedly, at any hour (comma separated, E.164)
+    TEST_PHONE_NUMBERS: z.string().optional(),
     OPENAI_API_KEY: z.string().optional().transform((v) => v || undefined),
 
     // Job queue (BullMQ on Redis)
