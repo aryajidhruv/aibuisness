@@ -3,10 +3,10 @@ const { dialJobId } = require('./index');
 const { completionFromVapi } = require('../services/providers/vapiCallProvider');
 
 const STALE_CALL_MS = 30 * 60 * 1000;
-const RECONCILE_AFTER_MS = 3 * 60 * 1000;
+const RECONCILE_AFTER_MS = 45 * 1000; // a lost webhook is noticed within about a minute
 
 /**
- * A webhook can be lost (deploy, outage, Vapi retry exhausted). For calls still open after a few minutes,
+ * A webhook can be lost (deploy, outage, Vapi retry exhausted). For calls still open for about a minute,
  * ask the provider directly; if the call has ended, feed it through the normal pipeline (which is idempotent,
  * so a webhook arriving later is harmless).
  */
