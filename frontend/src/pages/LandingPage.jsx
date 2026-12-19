@@ -166,9 +166,9 @@ export default function LandingPage({ navigate, loggedIn = false }) {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: EASE }}
         className={`fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300 ${scrolled ? 'bg-[#06080F]/95 border-b border-white/5 backdrop-blur-xl' : 'bg-transparent'}`}>
-        <div className="max-w-6xl mx-auto h-full px-6 grid grid-cols-[auto_1fr_auto] items-center gap-6">
+        <div className="max-w-6xl mx-auto h-full px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-6">
         <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="text-xl font-black cursor-pointer select-none tracking-tight">
+          className="justify-self-start text-xl font-black cursor-pointer select-none tracking-tight">
           Call<span className="text-blue-400">IQ</span>
         </div>
 
@@ -181,7 +181,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
           ))}
         </div>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-3 justify-self-end">
           <button onClick={() => navigate(loggedIn ? 'dashboard' : 'login')}
             className="text-sm text-slate-300 px-4 py-2 rounded-lg hover:bg-white/5 transition-all">
             Log in
