@@ -233,7 +233,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
       </AnimatePresence>
 
       {/* ── HERO ── */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center pt-16 pb-20 overflow-hidden text-center px-6">
+      <section className="relative flex flex-col items-center justify-start pt-32 md:pt-40 pb-20 overflow-hidden text-center px-6">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -263,13 +263,13 @@ export default function LandingPage({ navigate, loggedIn = false }) {
             Accelerate sales with CallIQ — your AI agent calls every contact, holds real conversations, and delivers instant results with transcripts and sentiment scores.
           </motion.p>
 
-          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
             <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'workflow' : 'signup')}
-              className="bg-white text-black font-bold px-8 py-3.5 rounded-xl hover:bg-slate-100 transition-all text-sm w-full sm:w-auto">
+              className="bg-white text-black font-bold px-8 py-3.5 rounded-xl hover:bg-slate-100 transition-all text-sm w-full sm:w-56">
               Get Started Free →
             </motion.button>
             <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('login')}
-              className="bg-white/5 border border-white/10 text-white font-medium px-8 py-3.5 rounded-xl hover:bg-white/10 transition-all text-sm w-full sm:w-auto">
+              className="bg-white/5 border border-white/10 text-white font-medium px-8 py-3.5 rounded-xl hover:bg-white/10 transition-all text-sm w-full sm:w-56">
               View Demo Dashboard
             </motion.button>
           </motion.div>
@@ -293,7 +293,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
           initial={{ opacity: 0, y: 60, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ delay: 0.5, duration: 0.9, ease: EASE }}
-          className="relative z-10 mt-16 w-full max-w-5xl mx-auto">
+          className="relative z-10 mt-14 w-full max-w-5xl mx-auto">
           <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.4, ease: EASE }} className="rounded-2xl border border-white/10 overflow-hidden bg-[#0D1117] shadow-2xl shadow-black/80">
             <div className="flex items-center gap-2 px-4 py-3 bg-[#161B22] border-b border-white/5">
               <span className="w-3 h-3 rounded-full bg-red-500/60" />
