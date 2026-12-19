@@ -1,251 +1,269 @@
 [
- {
-  "type": "upload_list",
-  "label": "Upload List",
-  "category": "trigger",
-  "status": "ready",
-  "inputs": 0,
-  "outputs": [
-   "out"
-  ],
-  "description": "Starts the workflow with the leads from an uploaded CSV (or your latest upload).",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "voice_call",
-  "label": "Voice Call",
-  "category": "action",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "AI agent calls every lead and waits for the result.",
-  "requires": [],
-  "defaultConfig": {
-   "language": "Hindi",
-   "scenario": "auto"
+  {
+    "type": "upload_list",
+    "label": "Upload List",
+    "category": "trigger",
+    "status": "ready",
+    "inputs": 0,
+    "outputs": [
+      "out"
+    ],
+    "description": "Starts the workflow with the leads from an uploaded CSV (or your latest upload).",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "voice_call",
+    "label": "Voice Call",
+    "category": "action",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "AI agent calls every lead and waits for the result.",
+    "requires": [],
+    "defaultConfig": {
+      "language": "Hindi",
+      "scenario": "auto"
+    }
+  },
+  {
+    "type": "send_sms",
+    "label": "Send SMS",
+    "category": "action",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Texts each lead. By default this also stops further calls to them.",
+    "requires": [],
+    "defaultConfig": {
+      "stopCalling": true
+    }
+  },
+  {
+    "type": "schedule_follow_up",
+    "label": "Schedule Follow-up",
+    "category": "action",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Books the next call: the customer's requested time, else +2 days (score 80+) or +3 days. Retries no-answers tomorrow, then gives up after 3 attempts.",
+    "requires": [
+      "voice_call"
+    ],
+    "defaultConfig": {}
+  },
+  {
+    "type": "not_interested",
+    "label": "Move to Not Interested",
+    "category": "action",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [],
+    "description": "Adds the lead to the do-not-call list. They are never called again.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "score_lead",
+    "label": "Score Lead",
+    "category": "ai",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "out",
+      "unscored"
+    ],
+    "description": "Passes leads whose call produced a valid 0-100 score. Leads with no usable score go to \"unscored\".",
+    "requires": [
+      "voice_call"
+    ],
+    "defaultConfig": {}
+  },
+  {
+    "type": "score_filter",
+    "label": "Score Filter",
+    "category": "filter",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "high",
+      "mid",
+      "low"
+    ],
+    "description": "Splits leads by score. Anyone who asked not to be called goes to \"low\" whatever their score.",
+    "requires": [
+      "score_lead"
+    ],
+    "defaultConfig": {
+      "highMin": 60,
+      "midMin": 31
+    }
+  },
+  {
+    "type": "interested_filter",
+    "label": "Interested",
+    "category": "filter",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "interested",
+      "not_interested"
+    ],
+    "description": "Passes leads who sounded interested (score at least the minimum). Everyone else, including anyone who asked not to be called, goes to \"not interested\".",
+    "requires": [
+      "score_lead"
+    ],
+    "defaultConfig": {
+      "minScore": 60
+    }
+  },
+  {
+    "type": "if_else",
+    "label": "If / Else",
+    "category": "filter",
+    "status": "ready",
+    "inputs": 1,
+    "outputs": [
+      "yes",
+      "no"
+    ],
+    "description": "Routes leads on a call result: did the call connect, or did the score reach a minimum.",
+    "requires": [
+      "voice_call"
+    ],
+    "defaultConfig": {
+      "condition": "connected",
+      "minScore": 60
+    }
+  },
+  {
+    "type": "schedule_trigger",
+    "label": "Schedule",
+    "category": "trigger",
+    "status": "soon",
+    "inputs": 0,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "webhook_trigger",
+    "label": "Webhook",
+    "category": "trigger",
+    "status": "soon",
+    "inputs": 0,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "enrich_lead",
+    "label": "Enrich Lead",
+    "category": "ai",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "classify_lead",
+    "label": "Classify Lead",
+    "category": "ai",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "personalize_message",
+    "label": "Personalize Message",
+    "category": "ai",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "tag_filter",
+    "label": "Tag Filter",
+    "category": "filter",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "split_segment",
+    "label": "Split Segment",
+    "category": "filter",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [
+      "out"
+    ],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "push_crm",
+    "label": "Push to CRM",
+    "category": "action",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "slack_alert",
+    "label": "Slack Alert",
+    "category": "action",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
+  },
+  {
+    "type": "webhook_action",
+    "label": "Webhook",
+    "category": "action",
+    "status": "soon",
+    "inputs": 1,
+    "outputs": [],
+    "description": "Coming soon.",
+    "requires": [],
+    "defaultConfig": {}
   }
- },
- {
-  "type": "send_sms",
-  "label": "Send SMS",
-  "category": "action",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Texts each lead. By default this also stops further calls to them.",
-  "requires": [],
-  "defaultConfig": {
-   "stopCalling": true
-  }
- },
- {
-  "type": "schedule_follow_up",
-  "label": "Schedule Follow-up",
-  "category": "action",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Books the next call: the customer's requested time, else +2 days (score 80+) or +3 days. Retries no-answers tomorrow, then gives up after 3 attempts.",
-  "requires": [
-   "voice_call"
-  ],
-  "defaultConfig": {}
- },
- {
-  "type": "not_interested",
-  "label": "Move to Not Interested",
-  "category": "action",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [],
-  "description": "Adds the lead to the do-not-call list. They are never called again.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "score_lead",
-  "label": "Score Lead",
-  "category": "ai",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "out",
-   "unscored"
-  ],
-  "description": "Passes leads whose call produced a valid 0-100 score. Leads with no usable score go to \"unscored\".",
-  "requires": [
-   "voice_call"
-  ],
-  "defaultConfig": {}
- },
- {
-  "type": "score_filter",
-  "label": "Score Filter",
-  "category": "filter",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "high",
-   "mid",
-   "low"
-  ],
-  "description": "Splits leads by score. Anyone who asked not to be called goes to \"low\" whatever their score.",
-  "requires": [
-   "score_lead"
-  ],
-  "defaultConfig": {
-   "highMin": 60,
-   "midMin": 31
-  }
- },
- {
-  "type": "if_else",
-  "label": "If / Else",
-  "category": "filter",
-  "status": "ready",
-  "inputs": 1,
-  "outputs": [
-   "yes",
-   "no"
-  ],
-  "description": "Routes leads on a call result: did the call connect, or did the score reach a minimum.",
-  "requires": [
-   "voice_call"
-  ],
-  "defaultConfig": {
-   "condition": "connected",
-   "minScore": 60
-  }
- },
- {
-  "type": "schedule_trigger",
-  "label": "Schedule",
-  "category": "trigger",
-  "status": "soon",
-  "inputs": 0,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "webhook_trigger",
-  "label": "Webhook",
-  "category": "trigger",
-  "status": "soon",
-  "inputs": 0,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "enrich_lead",
-  "label": "Enrich Lead",
-  "category": "ai",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "classify_lead",
-  "label": "Classify Lead",
-  "category": "ai",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "personalize_message",
-  "label": "Personalize Message",
-  "category": "ai",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "tag_filter",
-  "label": "Tag Filter",
-  "category": "filter",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "split_segment",
-  "label": "Split Segment",
-  "category": "filter",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [
-   "out"
-  ],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "push_crm",
-  "label": "Push to CRM",
-  "category": "action",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "slack_alert",
-  "label": "Slack Alert",
-  "category": "action",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- },
- {
-  "type": "webhook_action",
-  "label": "Webhook",
-  "category": "action",
-  "status": "soon",
-  "inputs": 1,
-  "outputs": [],
-  "description": "Coming soon.",
-  "requires": [],
-  "defaultConfig": {}
- }
 ]

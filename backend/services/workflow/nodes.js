@@ -152,6 +152,18 @@ const nodeRunners = {
     return { outputs: out, summary: { high: out.high.length, mid: out.mid.length, low: out.low.length, doNotCall, dropped } };
   },
 
+  async interested_filter({ config, leadIds }) {
+    const results = await loadResults(leadIds);
+    const out = { interested: [], not_interested: [] };
+    let dropped = 0;
+    for (const id of leadIds) {
+      const r = results.get(id);
+      if (!r || typeof r.score !== 'number') { dropped += 1; continue; } // no usable score: not a decision we can make
+      (r.score >= config.minScore && !r.doNotCall ? out.interested : out.not_interested).push(id);
+    }
+    return { outputs: out, summary: { interested: out.interested.length, notInterested: out.not_interested.length, dropped } };
+  },
+
   async if_else({ config, leadIds }) {
     const results = await loadResults(leadIds);
     const yes = []; const no = [];

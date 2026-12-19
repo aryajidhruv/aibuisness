@@ -21,6 +21,7 @@ function subtitleFor(data) {
     case 'voice_call': return snippet(c.firstMessage) || 'Default script'
     case 'send_sms': return snippet(c.template) || 'Default message'
     case 'score_filter': return `high ≥${c.highMin ?? 60} · mid ≥${c.midMin ?? 31}`
+    case 'interested_filter': return `interested ≥ ${c.minScore ?? 60}`
     case 'if_else': return c.condition === 'score' ? `score ≥ ${c.minScore ?? 60}` : 'call connected?'
     default: return null
   }

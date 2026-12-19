@@ -172,6 +172,21 @@ test('If/Else on "call connected": no-answers get a retry, answered calls get sc
   assert.equal((await Lead.findById(L.hot._id)).status, 'follow_up');
 });
 
+test('Interested filter: score >= minimum goes to follow-up, the rest never do', opts, async () => {
+  const uploadId = `up-${Date.now()}-i`;
+  const L = await makeLeads(['hot', 'mid'], uploadId);
+  const graph = {
+    nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call'), node('score', 'score_lead'),
+      node('int', 'interested_filter', { minScore: 60 }), node('fu', 'schedule_follow_up'), node('ni', 'not_interested')],
+    edges: [edge('up', 'call'), edge('call', 'score'), edge('score', 'int'), edge('int', 'fu', 'interested'), edge('int', 'ni', 'not_interested')],
+  };
+  const done = await executeRun((await createRun(graph))._id, makeDeps(fakeDial(kindOf)));
+  assert.equal(done.status, 'completed', done.error);
+  assert.deepEqual([stepOf(done, 'int').output.interested, stepOf(done, 'int').output.notInterested], [1, 1]);
+  assert.equal((await Lead.findById(L.hot._id)).status, 'follow_up');
+  assert.equal((await Lead.findById(L.mid._id)).status, 'not_interested');
+});
+
 test('after 3 attempts a lead that never answers becomes unreachable', opts, async () => {
   const uploadId = `up-${Date.now()}-d`;
   const L = await makeLeads(['none'], uploadId);

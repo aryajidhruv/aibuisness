@@ -57,6 +57,11 @@ const NODE_TYPES = {
     config: z.object({ highMin: z.number().int().min(2).max(100).default(60), midMin: z.number().int().min(1).max(99).default(31) })
       .refine((c) => c.highMin > c.midMin, { message: 'High threshold must be above the mid threshold' }),
   },
+  interested_filter: {
+    label: 'Interested', category: 'filter', status: 'ready', inputs: 1, outputs: ['interested', 'not_interested'], requires: ['score_lead'],
+    description: 'Passes leads who sounded interested (score at least the minimum). Everyone else, including anyone who asked not to be called, goes to "not interested".',
+    config: z.object({ minScore: z.number().int().min(1).max(100).default(60) }),
+  },
   if_else: {
     label: 'If / Else', category: 'filter', status: 'ready', inputs: 1, outputs: ['yes', 'no'], requires: ['voice_call'],
     description: 'Routes leads on a call result: did the call connect, or did the score reach a minimum.',

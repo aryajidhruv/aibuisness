@@ -11,14 +11,14 @@ export const CATEGORY_ORDER = ['trigger', 'ai', 'filter', 'action']
 
 export const ICONS = {
   upload_list: '📁', voice_call: '📞', send_sms: '💬', schedule_follow_up: '🗓️', not_interested: '🚫',
-  score_lead: '⭐', score_filter: '📊', if_else: '❓',
+  score_lead: '⭐', score_filter: '📊', interested_filter: '🔥', if_else: '❓',
   schedule_trigger: '⏰', webhook_trigger: '🔗', enrich_lead: '🔍', classify_lead: '🏷️', personalize_message: '✍️',
   tag_filter: '🏷️', split_segment: '✂️', push_crm: '📋', slack_alert: '🔔', webhook_action: '🌐',
 }
 
 // Human labels for output handles drawn on the node
-export const HANDLE_LABEL = { yes: 'yes', no: 'no', high: 'high ≥60', mid: 'mid 31-59', low: 'low ≤30', unscored: 'no score', out: '' }
-export const HANDLE_COLOR = { yes: '#10b981', no: '#ef4444', high: '#10b981', mid: '#f59e0b', low: '#ef4444', unscored: '#64748b' }
+export const HANDLE_LABEL = { interested: 'interested', not_interested: 'not interested', yes: 'yes', no: 'no', high: 'high ≥60', mid: 'mid 31-59', low: 'low ≤30', unscored: 'no score', out: '' }
+export const HANDLE_COLOR = { interested: '#10b981', not_interested: '#ef4444', yes: '#10b981', no: '#ef4444', high: '#10b981', mid: '#f59e0b', low: '#ef4444', unscored: '#64748b' }
 
 const SCENARIOS = ['auto', 'hot_lead', 'interested_callback', 'lukewarm', 'not_interested', 'do_not_call', 'no_answer', 'busy', 'voicemail']
 
@@ -37,6 +37,9 @@ export const FORMS = {
   score_filter: [
     { key: 'highMin', label: 'High: score at least', type: 'number', min: 2, max: 100 },
     { key: 'midMin', label: 'Mid: score at least', type: 'number', min: 1, max: 99, hint: 'Below this goes to "low". Anyone who asked not to be called always goes to "low".' },
+  ],
+  interested_filter: [
+    { key: 'minScore', label: 'Interested: score at least', type: 'number', min: 1, max: 100, hint: 'Anyone who asked not to be called is never counted as interested.' },
   ],
   if_else: [
     { key: 'condition', label: 'Condition', type: 'select', options: [{ value: 'connected', label: 'Call connected' }, { value: 'score', label: 'Score is at least…' }] },
