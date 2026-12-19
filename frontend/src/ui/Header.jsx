@@ -52,7 +52,7 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
 
   const item = (n) => (
     <button key={n.id} type="button" onMouseEnter={() => tick()} onClick={() => { setOpen(false); n.go() }} className="text-left">
-      <MonoLabel block active={current === n.id}>{n.label}</MonoLabel>
+      <MonoLabel block active={current === n.id || n.id === 'login'}>{n.label}</MonoLabel>
     </button>
   )
 
@@ -88,7 +88,7 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
           {/* narrow widths: logo | menu | Log in */}
           <div className="md:hidden flex justify-end items-start gap-5 pointer-events-auto">
             <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><MonoLabel active>Menu</MonoLabel></button>
-            <button type="button" onClick={() => onLogin?.()}><MonoLabel block active={current === 'login'}>Log in</MonoLabel></button>
+            <button type="button" onClick={() => onLogin?.()}><MonoLabel block active>Log in</MonoLabel></button>
           </div>
         </div>
       </header>
