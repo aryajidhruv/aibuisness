@@ -148,6 +148,3 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `src/workflow/RunPanel.jsx` | Shows a run's per-step input, output and errors. |
 | `src/workflow/__fixtures__/catalog.json` | Snapshot of the backend node catalog used by tests. |
 | `src/test/setup.js` | Test environment setup (jsdom). |
-
-### Leftovers (not used by the app now)
-`src/components/CallCampaignDashboard.jsx`, `src/config/nodeConfigs.js` and `src/config/env.js` are not imported anywhere. They are safe to delete; I left them because removing them wasn't part of any phase.

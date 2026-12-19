@@ -181,8 +181,7 @@ router.get(
   passport.authenticate('google', {
     scope: [
       'profile',
-      'email',
-      'https://www.googleapis.com/auth/gmail.readonly'
+      'email'
     ],
     accessType: 'offline',
     prompt: 'select_account'
