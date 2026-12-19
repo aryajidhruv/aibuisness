@@ -45,6 +45,7 @@ export default function WorkflowPage({ navigate }) {
   const [busy, setBusy] = useState(false)
   const [script, setScript] = useState(emptyScript)
   const [scriptOpen, setScriptOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false) // phones: the node library is a slide-over
   const [scriptCheck, setScriptCheck] = useState(null) // { ready, errors } from the server, null while checking
   const [rf, setRf] = useState(null)
   const fileInput = useRef(null)
@@ -218,11 +219,12 @@ export default function WorkflowPage({ navigate }) {
   return (
     <div className="wf-root" style={{ display: 'flex', height: '100vh', backgroundColor: 'var(--bg)', color: 'var(--text)', fontFamily: 'Inter, sans-serif', overflow: 'hidden', flexDirection: 'column' }}>
       {/* ---- toolbar ---- */}
-      <div style={{ height: 56, background: 'var(--bg)', borderBottom: '1px solid var(--mute)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12, flexShrink: 0 }}>
+      <div className="wf-toolbar" style={{ height: 56, background: 'var(--bg)', borderBottom: '1px solid var(--mute)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12, flexShrink: 0 }}>
         <button onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer', fontSize: 18 }}>←</button>
         <span style={{ fontWeight: 900, fontSize: 15 }}>CallIQ</span>
         <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)' }} />
 
+        <button type="button" className="wf-nodes-btn" onClick={() => setPaletteOpen((o) => !o)} aria-expanded={paletteOpen}>＋ Nodes</button>
         <select value={workflowId || ''} onChange={(e) => openWorkflow(e.target.value)} style={{ ...btn, maxWidth: 170 }}>
           <option value="">＋ New workflow</option>
           {workflows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -230,7 +232,7 @@ export default function WorkflowPage({ navigate }) {
         <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} style={{ background: 'none', border: 'none', color: 'var(--text)', fontSize: 14, fontWeight: 600, outline: 'none', width: 220 }} />
         {dirty && <span style={{ fontSize: 10, color: '#fbbf24' }}>● unsaved</span>}
 
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="wf-actions" style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <input ref={fileInput} type="file" accept="application/json,.json" onChange={importJson} style={{ display: 'none' }} />
           <span data-testid="script-chip" title={scriptCheck?.ready ? 'The script is complete' : (scriptCheck?.errors?.[0]?.message || 'Checking the script…')}
             style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 0, background: scriptCheck?.ready ? 'var(--accent)' : 'transparent', color: scriptCheck?.ready ? '#fff' : scriptCheck ? '#ff6b5e' : 'var(--ghost)', boxShadow: scriptCheck?.ready ? 'none' : `inset 0 0 0 1px ${scriptCheck ? '#ff6b5e' : 'var(--rule)'}`, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
@@ -253,7 +255,7 @@ export default function WorkflowPage({ navigate }) {
       )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <Palette catalog={catalog} onAdd={(type) => addNode(type)} />
+        <Palette catalog={catalog} open={paletteOpen} onClose={() => setPaletteOpen(false)} onAdd={(type) => { addNode(type); setPaletteOpen(false) }} />
 
         <div style={{ flex: 1, position: 'relative' }}>
           <RunPanel run={run} onClose={() => !running && setRun(null)} />
@@ -280,7 +282,7 @@ export default function WorkflowPage({ navigate }) {
         {selected ? (
           <ConfigPanel key={selected.id} node={selected} def={catalogByType[selected.data.nodeType]} onApply={applyConfig} onClose={() => setSelectedId(null)} onDelete={deleteNode} />
         ) : (
-          <div style={{ width: 290, background: 'var(--bg)', borderLeft: '1px solid var(--mute)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ghost)', fontSize: 13, textAlign: 'center', padding: 20 }}>
+          <div className="wf-hint" style={{ width: 290, background: 'var(--bg)', borderLeft: '1px solid var(--mute)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ghost)', fontSize: 13, textAlign: 'center', padding: 20 }}>
             Click a node on the canvas to configure it
           </div>
         )}

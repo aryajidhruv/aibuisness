@@ -85,7 +85,7 @@ export default function ConfigPanel({ node, def, onApply, onClose, onDelete }) {
       {fields.length === 0 && node.data.nodeType !== 'upload_list' && <div style={hint}>Nothing to configure. This node works as it is.</div>}
 
       <div style={{ marginTop: 'auto', display: 'flex', gap: 8 }}>
-        <button onClick={() => { onApply(node.id, config); onClose() }} style={{ flex: 1, background: '#fff', border: 'none', color: '#000', padding: 10, borderRadius: 0, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>Apply</button>
+        <button onClick={() => { onApply(node.id, config); onClose() }} className="ds-pill" style={{ flex: 1, padding: 10 }}>Apply</button>
         <button onClick={() => onDelete(node.id)} title="Remove node" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '10px 12px', borderRadius: 0, cursor: 'pointer' }}>🗑</button>
       </div>
     </div>

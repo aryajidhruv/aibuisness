@@ -67,8 +67,8 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
   const Preview = ({ text }) => <>{previewPieces(text, vars).map((p, i) => (p.unknown ? <mark key={i} style={{ background: 'rgba(239,68,68,0.25)', color: '#fca5a5' }}>{p.text}</mark> : <span key={i}>{p.text}</span>))}</>
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Call script" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div style={{ background: 'var(--bg)', border: '1px solid var(--rule)', borderRadius: 0, width: 'min(1100px, 100%)', height: 'min(88vh, 900px)', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>
+    <div className="wf-modal" role="dialog" aria-modal="true" aria-label="Call script" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+      <div className="wf-modal-card" style={{ background: 'var(--bg)', border: '1px solid var(--rule)', borderRadius: 0, width: 'min(1100px, 100%)', height: 'min(88vh, 900px)', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderBottom: '1px solid var(--mute)' }}>
           <div style={{ fontWeight: 800, fontSize: 16 }}>Call script</div>
           <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 0, background: validation?.ready ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', color: validation?.ready ? '#34d399' : '#fca5a5' }}>
@@ -77,9 +77,9 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
           <button onClick={onClose} style={{ ...smallBtn, marginLeft: 'auto', fontSize: 13, padding: '6px 14px' }}>Done</button>
         </div>
 
-        <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <div className="wf-modal-body" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
           {/* ---- section index ---- */}
-          <nav aria-label="Script sections" style={{ width: 150, padding: '14px 16px', borderRight: '1px solid var(--mute)', display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
+          <nav className="wf-modal-index" aria-label="Script sections" style={{ width: 150, padding: '14px 16px', borderRight: '1px solid var(--mute)', display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
             {['Business', 'Opening', 'Pitch', 'Questions', 'Objections', 'Closing line', 'Rules'].map((name, i) => (
               <button key={name} type="button" className="wf-pal" onClick={() => document.getElementById(`script-sec-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 style={{ border: 0, textAlign: 'left', padding: '5px 6px', background: 'transparent', cursor: 'pointer', color: 'var(--ghost)' }}>{`0${i + 1} ${name}`}</button>
@@ -87,7 +87,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
           </nav>
 
           {/* ---- editor ---- */}
-          <div style={{ flex: 1.3, overflowY: 'auto', padding: '4px 20px 24px', minWidth: 0 }}>
+          <div className="wf-modal-editor" style={{ flex: 1.3, overflowY: 'auto', padding: '4px 20px 24px', minWidth: 0 }}>
             <Section n={1} title="Business info" hint="Tell the AI who it is and what it is calling about.">
               <label style={labelStyle} htmlFor="s-company">Company name</label>
               <input id="s-company" style={style('business.company')} value={b.company} onChange={(e) => setIn('business', { company: e.target.value })} />
@@ -198,7 +198,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
           </div>
 
           {/* ---- preview ---- */}
-          <aside style={{ flex: 1, borderLeft: '1px solid var(--mute)', overflowY: 'auto', padding: '14px 18px 24px', background: 'rgba(255,255,255,0.015)', minWidth: 0 }}>
+          <aside className="wf-modal-aside" style={{ flex: 1, borderLeft: '1px solid var(--mute)', overflowY: 'auto', padding: '14px 18px 24px', background: 'rgba(255,255,255,0.015)', minWidth: 0 }}>
             <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em' }}>LIVE PREVIEW</div>
             <label style={labelStyle} htmlFor="s-sample">Sample lead name</label>
             <input id="s-sample" style={{ ...field, width: 180 }} value={leadName} onChange={(e) => setLeadName(e.target.value)} />

@@ -1,10 +1,10 @@
 import { CATEGORY_ORDER, CATEGORY_STYLE, ICONS } from './presentation'
 
 // Node library. Built from the backend catalog; unfinished nodes are visible but cannot be added.
-export default function Palette({ catalog, onAdd }) {
+export default function Palette({ catalog, onAdd, open = false, onClose }) {
   return (
-    <div style={{ width: 190, background: 'var(--bg)', borderRight: '1px solid var(--mute)', overflowY: 'auto', padding: '12px 0', flexShrink: 0 }}>
-      <div style={{ padding: '4px 12px 8px', fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em' }}>NODE LIBRARY</div>
+    <div className="wf-palette" data-open={open} style={{ width: 190, background: 'var(--bg)', borderRight: '1px solid var(--mute)', overflowY: 'auto', padding: '12px 0', flexShrink: 0 }}>
+      <div style={{ padding: '4px 12px 8px', fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em', display: 'flex', justifyContent: 'space-between' }}>NODE LIBRARY<button type="button" className="wf-nodes-btn" onClick={onClose} aria-label="Close node library" style={{ border: 0 }}>✕</button></div>
       {CATEGORY_ORDER.map((category) => {
         const items = catalog.filter((n) => n.category === category)
         if (items.length === 0) return null

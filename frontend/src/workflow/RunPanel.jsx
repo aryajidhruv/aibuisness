@@ -50,7 +50,7 @@ export default function RunPanel({ run, onClose }) {
   const head = { running: ['Running…', '#f59e0b'], queued: ['Queued…', '#f59e0b'], completed: ['Completed', '#10b981'], failed: ['Failed', '#ef4444'] }[run.status] || ['', '#94a3b8']
 
   return (
-    <div style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 10, width: 340, maxHeight: 340, overflowY: 'auto', background: 'var(--bg)', backdropFilter: 'blur(12px)', border: '1px solid var(--mute)', borderRadius: 0, padding: 12 }}>
+    <div className="wf-runpanel" style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 10, width: 340, maxHeight: 340, overflowY: 'auto', background: 'var(--bg)', backdropFilter: 'blur(12px)', border: '1px solid var(--mute)', borderRadius: 0, padding: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
         <span style={{ fontSize: 11, fontWeight: 'bold', color: 'var(--ghost)', letterSpacing: 1 }}>RUN LOG · <span style={{ color: head[1] }}>{head[0]}</span></span>
         <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer' }}>✕</button>

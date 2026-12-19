@@ -35,3 +35,32 @@
 @keyframes wf-drawer { from { transform: translateX(100%); } to { transform: none; } }
 .wf-drawer { animation: wf-drawer .7s var(--expo); }
 @media (prefers-reduced-motion: reduce) { .wf-drawer, .wf-node-running { animation: none; } }
+
+/* ---- phones ---- */
+.wf-nodes-btn { display: none; }
+@media (max-width: 767px) {
+  .wf-toolbar { height: auto !important; flex-wrap: wrap; padding: 8px 12px !important; gap: 8px !important; }
+  .wf-toolbar > input { width: auto !important; flex: 1; min-width: 120px; }
+  .wf-actions { margin-left: 0 !important; width: 100%; overflow-x: auto; padding-bottom: 2px; flex-wrap: nowrap; }
+  .wf-actions > * { flex-shrink: 0; }
+  .wf-nodes-btn { display: inline-block; padding: 6px 10px; }
+
+  /* node library: a slide-over, opened from the toolbar */
+  .wf-palette { position: absolute !important; z-index: 30; top: 0; bottom: 0; left: 0; width: 230px !important; transform: translateX(-100%); transition: transform .5s var(--expo); }
+  .wf-palette[data-open='true'] { transform: none; }
+  .wf-palette .wf-nodes-btn { display: inline-block; }
+
+  /* settings: a bottom sheet instead of a side column */
+  .wf-hint { display: none !important; }
+  .wf-drawer { position: fixed !important; z-index: 40; left: 0; right: 0; bottom: 0; width: 100% !important; max-height: 65vh; border-left: 0 !important; border-top: 1px solid var(--rule); animation-name: wf-sheet; }
+  .wf-runpanel { left: 8px !important; right: 8px; bottom: 8px !important; width: auto !important; max-height: 40vh !important; }
+
+  /* script editor: one scrolling column */
+  .wf-modal { padding: 0 !important; }
+  .wf-modal-card { width: 100% !important; height: 100% !important; }
+  .wf-modal-body { flex-direction: column; overflow-y: auto; }
+  .wf-modal-index { display: none !important; }
+  .wf-modal-editor, .wf-modal-aside { overflow: visible !important; flex: none !important; border-left: 0 !important; }
+}
+@keyframes wf-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 767px) { .wf-root .react-flow__minimap { display: none; } }
