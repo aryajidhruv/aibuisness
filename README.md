@@ -4,7 +4,7 @@ Upload a customer list. An AI voice agent calls each person. An LLM reads the tr
 (`score`, `reason`, `callback_time`, `do_not_call`, `language`). A rules engine turns that verdict into the next step — follow-up call,
 SMS, or "never call again" — and records **why** every time. You can also compose the whole flow as a graph on a canvas and press **Run**.
 
-> Portfolio project. Real calls need your own Vapi, Twilio and OpenAI accounts; everything also runs offline with the built-in **mock** providers.
+> Portfolio project. Real calls need your own Vapi and Twilio accounts and an LLM key (Google Gemini by default, any OpenAI-compatible model works); everything also runs offline with the built-in **mock** providers.
 
 ## What it does
 
@@ -18,11 +18,21 @@ SMS, or "never call again" — and records **why** every time. You can also comp
 
 Always enforced: calls only **10:00–19:00 in the lead's timezone**, nobody in `not_interested` is ever dialled, follow-ups are capped per lead (default 3), and each decision stores its human-readable reason.
 
+## The product in five steps
+
+1. **Sign in** with email or Google.
+2. **Build a workflow** on a canvas: Upload List → Voice Call → Score Lead → Interested Filter → follow-up or SMS.
+3. **Write the call script** (the *Script* step in the builder): business info, an opening line that says it is an AI, pitch, ordered questions, objection replies, closing and rules. Use `{{name}}` / `{{company}}` placeholders, let AI draft it, preview it, and test it with a mock call. **Run stays disabled until the script is valid**, and the server enforces this too.
+4. **Run.** The AI phones each lead; every call is scored and the rules above decide the next step.
+5. **Watch the dashboard**: calls, interest rate, follow-ups, SMS, the not-interested list.
+
+The frontend is an editorial dark UI (mono micro-text, corner brackets, a Three.js reel on the landing page, a Lights on/off theme) and the workflow builder works on phones.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[React + React Flow<br/>dashboard, workflow canvas] -->|REST, cookie auth| API[Express API]
+  UI[React + React Flow + Three.js<br/>landing, dashboard, workflow canvas] -->|REST, cookie auth| API[Express API]
   API --> DB[(MongoDB<br/>leads, calls, decisions,<br/>not_interested, workflows, runs)]
   API -->|enqueue| Q[(Redis / BullMQ)]
   Q --> W[Worker]
@@ -30,7 +40,7 @@ flowchart LR
   W -->|dial| V[Vapi voice call]
   V -->|end-of-call webhook<br/>secret-verified| API
   W -.->|reconcile lost webhooks| V
-  API --> LLM[gpt-4o-mini<br/>transcript → JSON, zod-validated]
+  API --> LLM[LLM (Gemini by default)<br/>transcript → JSON, zod-validated]
   API --> R{Rules engine<br/>pure functions}
   R -->|apply, idempotent| DB
   R -->|SMS| T[Twilio]
@@ -52,6 +62,10 @@ Design choices worth knowing:
 Ready: Upload List, Voice Call, Score Lead, Score Filter, Send SMS, Schedule Follow-up, Move to Not Interested, If/Else.
 Shown as "coming soon": Schedule trigger, Push to CRM, Slack Alert, Personalize Message, Enrich Lead, Webhook, Tag Filter, Split Segment, Classify Lead.
 (CRM/Slack/Webhook take user-supplied URLs and need SSRF protection first — deliberately deferred.)
+
+## Testing with your own phone
+
+Put your number in `TEST_PHONE_NUMBERS` (comma separated, E.164) in `backend/.env`. Those numbers skip the "already suppressed", "scheduled for later" and calling-hours checks, so you can call yourself again and again. They still can't be called twice at the same time. Set `TELEPHONY_PROVIDER=vapi` for a real call.
 
 ## Run it locally
 
@@ -79,8 +93,8 @@ Database and Redis tests are skipped unless those variables are set. Each test f
 
 ## Going live (real calls and SMS)
 
-1. **Vapi**: create an assistant (gpt-4o-mini) and buy/import a phone number. Set `TELEPHONY_PROVIDER=vapi`, `VAPI_API_KEY`, `VAPI_ASSISTANT_ID`, `VAPI_PHONE_NUMBER_ID`. In the assistant's *Server URL* use `https://<api>/api/voice/vapi-webhook` with the header `x-vapi-secret: <VAPI_WEBHOOK_SECRET>`.
-2. **OpenAI**: set `OPENAI_API_KEY` (scores transcripts with gpt-4o-mini).
+1. **Vapi**: create an assistant and buy/import a phone number. Set `TELEPHONY_PROVIDER=vapi`, `VAPI_API_KEY`, `VAPI_ASSISTANT_ID`, `VAPI_PHONE_NUMBER_ID`. In the assistant's *Server URL* use `https://<api>/api/voice/vapi-webhook` with the header `x-vapi-secret: <VAPI_WEBHOOK_SECRET>`.
+2. **Scoring LLM**: set `LLM_API_KEY` (and `LLM_BASE_URL`, `LLM_MODEL`; the defaults point at Google Gemini's OpenAI-compatible API). `OPENAI_API_KEY` still works as a fallback. Optionally set `ANTHROPIC_API_KEY` to draft call scripts with Claude.
 3. **Twilio**: set `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` (or a messaging service). Point the number's incoming-message webhook at `https://<api>/api/sms/twilio-inbound`. `PUBLIC_BASE_URL` must be the exact public URL — signatures are verified against it.
    Trial accounts can text only verified numbers and prefix messages; sending to India needs DLT registration.
 
@@ -109,5 +123,24 @@ This software can place real phone calls and send SMS. You are responsible for l
 
 ## Repository map
 
-`backend/` Express API, worker, rules, workflow engine, tests · `frontend/` React app (Vite, React Flow) · `render.yaml` deployment blueprint.
-A file-by-file guide is in `docs/CODEBASE_GUIDE.md`.
+```
+aibuisness/
+├── README.md                this file
+├── render.yaml              Render blueprint (API, worker, Redis)
+├── docs/CODEBASE_GUIDE.md   every file explained: what it does and why it exists
+├── backend/                 Express API, queue worker, rules, workflow engine, tests
+│   ├── Models/              MongoDB collections (user, lead, call, decision, workflow, ...)
+│   ├── routes/              HTTP endpoints (auth, leads, voice, workflows, dashboard, sms)
+│   ├── services/            rules engine, call pipeline, LLM analysis, script, providers, workflow engine
+│   ├── queue/               BullMQ queues, dial processor, sweeper, worker
+│   ├── middleware/ lib/     auth, webhooks, rate limits, phone/time helpers
+│   └── tests/               unit and integration tests
+└── frontend/                React + Vite app
+    └── src/
+        ├── pages/           landing, login, signup, dashboard, workflow, dialer, results
+        ├── ui/              design system (tokens, header, loader, shared components)
+        ├── webgl/           the Three.js landing reel
+        └── workflow/        canvas pieces: nodes, palette, settings, script editor
+```
+
+For the full file-by-file explanation, read **[docs/CODEBASE_GUIDE.md](docs/CODEBASE_GUIDE.md)**.
