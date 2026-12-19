@@ -71,3 +71,11 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
   html.themed * { transition-duration: .01s; }
   .ds-ul::after, .ds-pill { transition-duration: .01s; }
 }
+
+/* Auth fields: underline-only inputs that draw an accent line on focus */
+.ds-field { position: relative; display: block; }
+.ds-field input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--rule); padding: 10px 0; color: var(--text); font-family: var(--sans); font-size: 18px; outline: none; border-radius: 0; }
+.ds-field input::placeholder { color: var(--text); opacity: .25; }
+.ds-field .ds-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--expo); }
+.ds-field:focus-within .ds-line { transform: scaleX(1); }
+.ds-err { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #ff6b5e; }
