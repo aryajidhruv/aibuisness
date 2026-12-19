@@ -82,3 +82,8 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
 
 /* the header steps aside while a landing card is open full screen */
 html.stage-open header[role='banner'] { opacity: 0; pointer-events: none; transition: opacity .4s var(--expo); }
+
+/* header: every line shares one 24px rhythm so the four columns align row by row */
+.ds-header .ds-mono { line-height: 24px; }
+.ds-header .ds-mono.ds-block { padding-top: 0; padding-bottom: 0; }
+.ds-header nav { gap: 0 !important; }
