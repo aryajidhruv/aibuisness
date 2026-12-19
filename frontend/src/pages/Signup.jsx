@@ -21,7 +21,7 @@ const Signup = ({ navigate }) => {
         withCredentials: true
       });
       console.log('User registered:', res.data);
-      navigate('dashboard');
+      navigate('workflow');
     } catch (err) {
       setError(err.response?.data?.message || 'Signup failed. Please try again.');
     } finally {
@@ -34,7 +34,7 @@ const Signup = ({ navigate }) => {
       await axios.post(`${env.VITE_API_BASE_URL}/api/auth/google`, {
         token: credentialResponse.credential,
       }, { withCredentials: true });
-      navigate('dashboard');
+      navigate('workflow');
     } catch (error) {
       setError('Google signup failed. Please try again.');
     }
