@@ -5,6 +5,7 @@ const { getQueue } = require('./index');
 const { executeRun } = require('../services/workflow/engine');
 const { processDial } = require('./dialProcessor');
 const { sweepDueLeads } = require('./sweeper');
+const WorkflowRun = require('../Models/workflowRun');
 
 function startWorker({ provider, onCompleted, rules, enforceHours, logger, workflowDeps }) {
   const queue = getQueue();
@@ -39,7 +40,17 @@ function startWorker({ provider, onCompleted, rules, enforceHours, logger, workf
     { connection: redisConnection(), concurrency: config.WORKFLOW_CONCURRENCY }
   );
   workflowWorker.on('completed', (job, r) => logger.info({ runId: job.data.runId, status: r?.status }, 'Workflow run finished'));
-  workflowWorker.on('failed', (job, err) => logger.error({ runId: job?.data?.runId, err: err.message }, 'Workflow run crashed'));
+  workflowWorker.on('failed', (job, err) => {
+    logger.error({ runId: job?.data?.runId, err: err.message }, 'Workflow run crashed');
+    // The queue gave up on this run (for example the process restarted twice mid-run). Leaving it "running" would
+    // block the workflow from ever starting again, so close it as failed with the reason.
+    if (job?.data?.runId) {
+      WorkflowRun.updateOne(
+        { _id: job.data.runId, status: { $in: ['queued', 'running'] } },
+        { $set: { status: 'failed', error: `The run was interrupted (${err.message}). Press Run to start again.`, finishedAt: new Date() } }
+      ).catch((e) => logger.error({ err: e.message }, 'Could not close the crashed run'));
+    }
+  });
   workflowWorker.on('error', (err) => logger.error({ err: err.message }, 'Workflow worker error'));
 
   return { worker, workflowWorker, close: () => Promise.all([worker.close(), workflowWorker.close()]) };

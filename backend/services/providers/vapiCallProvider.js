@@ -1,3 +1,4 @@
+const { renderTemplate } = require('../script');
 // Real outbound calls through Vapi.
 //   placeCall(lead, { scriptTemplate, systemPrompt, language }) -> Promise<{ providerCallId }>
 // The finished call arrives later on the /vapi-webhook route.
@@ -18,9 +19,11 @@ function createVapiCallProvider({ apiKey, assistantId, phoneNumberId, fetchImpl 
 
   return {
     name: 'vapi',
-    async placeCall(lead, { scriptTemplate, systemPrompt, language } = {}) {
+    async placeCall(lead, { scriptTemplate, systemPrompt: promptTemplate, language, maxDurationSeconds } = {}) {
+      const fill = (t) => (t ? renderTemplate(t, { name: lead.name, firstName: String(lead.name || '').split(' ')[0] }) : t);
+      const systemPrompt = fill(promptTemplate);
       const base = systemPrompt ? await getAssistantModel() : null;
-      const firstMessage = scriptTemplate ? scriptTemplate.replace(/\{\{firstName\}\}/g, lead.name) : undefined;
+      const firstMessage = fill(scriptTemplate) || undefined;
 
       const res = await fetchImpl('https://api.vapi.ai/call', {
         method: 'POST',
@@ -32,6 +35,7 @@ function createVapiCallProvider({ apiKey, assistantId, phoneNumberId, fetchImpl 
           customer: { number: lead.phone, name: lead.name },
           assistantOverrides: {
             ...(firstMessage ? { firstMessage } : {}),
+            ...(maxDurationSeconds ? { maxDurationSeconds } : {}),
             ...(systemPrompt
               ? { model: { ...(base || { provider: 'openai', model: 'gpt-4o-mini' }), messages: [{ role: 'system', content: systemPrompt }] } }
               : {}),

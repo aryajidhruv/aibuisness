@@ -1,3 +1,4 @@
+const { validateScript } = require('./../script');
 const WorkflowRun = require('../../Models/workflowRun');
 const Lead = require('../../Models/lead');
 const { compileGraph } = require('./compile');
@@ -26,6 +27,13 @@ async function executeRun(runId, deps) {
   const plan = compileGraph(run.graph);
   if (!plan.ok) {
     await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'failed', error: plan.errors.map((e) => e.message).join('; '), finishedAt: new Date() } });
+    return WorkflowRun.findById(runId);
+  }
+
+  // Calls are never placed without a complete script (the API checks too; this covers runs created any other way)
+  const scriptCheck = validateScript(run.graph?.script);
+  if (!scriptCheck.ready) {
+    await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'failed', error: `A valid call script is required before running: ${scriptCheck.errors[0].message}`, finishedAt: new Date() } });
     return WorkflowRun.findById(runId);
   }
 

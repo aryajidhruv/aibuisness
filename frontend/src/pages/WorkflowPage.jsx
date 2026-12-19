@@ -4,7 +4,8 @@ import '@xyflow/react/dist/style.css'
 
 import CalliqNode from '../workflow/CalliqNode'
 import Palette from '../workflow/Palette'
-import ScriptPanel from '../workflow/ScriptPanel'
+import ScriptModal from '../workflow/ScriptModal'
+import { emptyScript, withDefaults } from '../workflow/script'
 import ConfigPanel from '../workflow/ConfigPanel'
 import RunPanel from '../workflow/RunPanel'
 import * as api from '../workflow/api'
@@ -19,7 +20,7 @@ function subtitleFor(data) {
   const c = data.config || {}
   switch (data.nodeType) {
     case 'upload_list': return c.fileName ? `📁 ${c.fileName}` : 'Latest upload'
-    case 'voice_call': return snippet(c.firstMessage) || 'Default script'
+    case 'voice_call': return 'Uses the workflow script'
     case 'send_sms': return snippet(c.template) || 'Default message'
     case 'score_filter': return `high ≥${c.highMin ?? 60} · mid ≥${c.midMin ?? 31}`
     case 'interested_filter': return `interested ≥ ${c.minScore ?? 60}`
@@ -41,8 +42,9 @@ export default function WorkflowPage({ navigate }) {
   const [nodeErrors, setNodeErrors] = useState({})
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [script, setScript] = useState({ opening: '', pitch: '' })
-  const [leftTab, setLeftTab] = useState('nodes')
+  const [script, setScript] = useState(emptyScript)
+  const [scriptOpen, setScriptOpen] = useState(false)
+  const [scriptCheck, setScriptCheck] = useState(null) // { ready, errors } from the server, null while checking
   const [rf, setRf] = useState(null)
   const fileInput = useRef(null)
 
@@ -96,6 +98,17 @@ export default function WorkflowPage({ navigate }) {
   }
   const onConnect = useCallback((params) => { setEdges((eds) => addEdge({ ...params, ...EDGE_STYLE }, eds)); setDirty(true) }, [setEdges])
 
+  // The server decides whether the script is complete (single source of truth); re-check shortly after each edit
+  useEffect(() => {
+    setScriptCheck(null)
+    let cancelled = false
+    const t = setTimeout(async () => {
+      try { const r = await api.validateScript(script); if (!cancelled) setScriptCheck({ ready: r.ready, errors: r.errors }) }
+      catch { if (!cancelled) setScriptCheck({ ready: false, errors: [{ message: 'Could not check the script' }] }) }
+    }, 350)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [script])
+
   const addNode = (nodeType, position) => {
     if (nodeType === 'upload_list' && nodes.some((n) => n.data.nodeType === 'upload_list')) return say('A workflow has one starting node.', 'error')
     const offset = nodes.length * 24
@@ -122,7 +135,7 @@ export default function WorkflowPage({ navigate }) {
   // ---- load / save / import / export ----
   const resetCanvas = (graph, newName, id, newScript) => {
     setNodes(graph.nodes); setEdges(graph.edges); setName(newName); setWorkflowId(id)
-    setScript({ opening: newScript?.opening || '', pitch: newScript?.pitch || '' })
+    setScript(withDefaults(newScript))
     setSelectedId(null); setRun(null); setNodeErrors({}); setDirty(false)
   }
 
@@ -175,6 +188,7 @@ export default function WorkflowPage({ navigate }) {
 
   // ---- run ----
   const runWorkflow = async () => {
+    if (!scriptCheck?.ready) { setScriptOpen(true); return }
     setNodeErrors({})
     let id = workflowId
     if (!id || dirty) id = await save()
@@ -184,7 +198,9 @@ export default function WorkflowPage({ navigate }) {
       setRun({ id: runId, status: 'queued', steps: [] })
     } catch (err) {
       const data = err.response?.data
-      if (err.response?.status === 400 && data?.errors) {
+      if (data?.code === 'SCRIPT_REQUIRED') {
+        say(data.message, 'error'); setScriptOpen(true)
+      } else if (err.response?.status === 400 && data?.errors) {
         setNodeErrors(Object.fromEntries(data.errors.filter((x) => x.nodeId).map((x) => [x.nodeId, x.message])))
         say(data.errors.map((x) => x.message).join(' · '), 'error')
       } else if (err.response?.status === 409 && data?.details?.runId) {
@@ -211,11 +227,18 @@ export default function WorkflowPage({ navigate }) {
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <input ref={fileInput} type="file" accept="application/json,.json" onChange={importJson} style={{ display: 'none' }} />
+          <span data-testid="script-chip" title={scriptCheck?.ready ? 'The script is complete' : (scriptCheck?.errors?.[0]?.message || 'Checking the script…')}
+            style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: scriptCheck?.ready ? 'rgba(16,185,129,0.15)' : scriptCheck ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.06)', color: scriptCheck?.ready ? '#34d399' : scriptCheck ? '#fca5a5' : '#94a3b8' }}>
+            {scriptCheck?.ready ? 'Script: Ready' : scriptCheck ? 'Script: Missing' : 'Script: …'}
+          </span>
+          <button style={{ ...btn, color: '#c4b5fd', borderColor: 'rgba(139,92,246,0.4)' }} onClick={() => setScriptOpen(true)}>{scriptCheck?.ready ? '📝 Edit Script' : '📝 Add Script'}</button>
           <button style={btn} onClick={() => fileInput.current?.click()} title="Import a workflow from a JSON file">↑ Upload</button>
           <button style={btn} onClick={exportJson} disabled={nodes.length === 0} title="Download this workflow as JSON">↓ Download</button>
           {workflowId && <button style={btn} onClick={remove}>🗑</button>}
           <button style={btn} onClick={save} disabled={busy}>💾 Save</button>
-          <button onClick={runWorkflow} disabled={running || busy} style={{ background: running ? 'rgba(255,255,255,0.05)' : '#fff', border: 'none', color: running ? '#64748b' : '#000', padding: '7px 18px', borderRadius: 8, cursor: running ? 'default' : 'pointer', fontSize: 13, fontWeight: 700 }}>
+          <button onClick={runWorkflow} disabled={running || busy || !scriptCheck?.ready}
+            title={scriptCheck?.ready ? 'Run the workflow' : `Add a valid script first: ${scriptCheck?.errors?.[0]?.message || 'checking the script…'}`}
+            style={{ background: running || !scriptCheck?.ready ? 'rgba(255,255,255,0.05)' : '#fff', border: 'none', color: running || !scriptCheck?.ready ? '#64748b' : '#000', padding: '7px 18px', borderRadius: 8, cursor: running || !scriptCheck?.ready ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 700 }}>
             {running ? '⏳ Running…' : '▶ Run'}
           </button>
         </div>
@@ -226,21 +249,7 @@ export default function WorkflowPage({ navigate }) {
       )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <div style={{ width: leftTab === 'script' ? 300 : 190, flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(6,8,15,0.85)', borderRight: '1px solid rgba(255,255,255,0.05)', transition: 'width 0.15s' }}>
-          <div role="tablist" style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-            {[['nodes', 'Nodes'], ['script', script.pitch.trim() ? 'Script ●' : 'Script']].map(([id, text]) => (
-              <button key={id} role="tab" aria-selected={leftTab === id} onClick={() => setLeftTab(id)}
-                style={{ flex: 1, background: 'none', border: 'none', borderBottom: `2px solid ${leftTab === id ? '#3b82f6' : 'transparent'}`, color: leftTab === id ? '#f8fafc' : '#64748b', fontSize: 12, fontWeight: 600, padding: '10px 0', cursor: 'pointer' }}>
-                {text}
-              </button>
-            ))}
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
-            {leftTab === 'nodes'
-              ? <Palette catalog={catalog} onAdd={(type) => addNode(type)} embedded />
-              : <ScriptPanel script={script} onChange={(s) => { setScript(s); setDirty(true) }} />}
-          </div>
-        </div>
+        <Palette catalog={catalog} onAdd={(type) => addNode(type)} />
 
         <div style={{ flex: 1, position: 'relative' }}>
           <RunPanel run={run} onClose={() => !running && setRun(null)} />
@@ -272,6 +281,7 @@ export default function WorkflowPage({ navigate }) {
           </div>
         )}
       </div>
+      {scriptOpen && <ScriptModal script={script} onChange={(s) => { setScript(s); setDirty(true) }} validation={scriptCheck} onClose={() => setScriptOpen(false)} />}
     </div>
   )
 }

@@ -1,9 +1,9 @@
 import { CATEGORY_ORDER, CATEGORY_STYLE, ICONS } from './presentation'
 
 // Node library. Built from the backend catalog; unfinished nodes are visible but cannot be added.
-export default function Palette({ catalog, onAdd, embedded = false }) {
+export default function Palette({ catalog, onAdd }) {
   return (
-    <div style={embedded ? { padding: '12px 0' } : { width: 190, background: 'rgba(6,8,15,0.85)', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', padding: '12px 0', flexShrink: 0 }}>
+    <div style={{ width: 190, background: 'rgba(6,8,15,0.85)', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', padding: '12px 0', flexShrink: 0 }}>
       <div style={{ padding: '4px 12px 8px', fontSize: 10, color: '#475569', fontWeight: 700, letterSpacing: '0.1em' }}>NODE LIBRARY</div>
       {CATEGORY_ORDER.map((category) => {
         const items = catalog.filter((n) => n.category === category)

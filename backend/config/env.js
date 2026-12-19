@@ -44,6 +44,9 @@ const schema = z
     LLM_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
     LLM_MODEL: z.string().min(1).default('gpt-4o-mini'),
     LLM_API_KEY: z.string().optional().transform((v) => v || undefined),
+    // Optional: "Generate with AI" in the script editor uses Claude when this is set (else the LLM_* model above)
+    ANTHROPIC_API_KEY: z.string().optional().transform((v) => v || undefined),
+    ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-5'),
     OPENAI_API_KEY: z.string().optional().transform((v) => v || undefined),
 
     // Job queue (BullMQ on Redis)

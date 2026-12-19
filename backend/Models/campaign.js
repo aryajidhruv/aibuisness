@@ -8,6 +8,7 @@ const campaignSchema = new mongoose.Schema(
     scriptTemplate: String,
     systemPrompt: String,
     language: String,
+    maxDurationSeconds: Number,
     scenario: String, // mock provider only
     workflowRunId: { type: mongoose.Schema.Types.ObjectId, ref: 'WorkflowRun' },
   },

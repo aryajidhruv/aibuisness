@@ -6,6 +6,7 @@ vi.mock('../workflow/api', () => ({
   messageOf: (e) => e.response?.data?.message || e.message,
   fetchCatalog: vi.fn(), listWorkflows: vi.fn(), getWorkflow: vi.fn(), createWorkflow: vi.fn(), updateWorkflow: vi.fn(),
   deleteWorkflow: vi.fn(), startRun: vi.fn(), getRun: vi.fn(), uploadLeadsCsv: vi.fn(),
+  validateScript: vi.fn(), generateScript: vi.fn(), testScript: vi.fn(),
 }))
 import * as api from '../workflow/api'
 import WorkflowPage from './WorkflowPage'
@@ -17,12 +18,14 @@ const canvasNodes = (container) => container.querySelectorAll('.react-flow__node
 async function mount() {
   const view = render(<WorkflowPage navigate={vi.fn()} />)
   await within(palette()).findByText('Upload List') // catalog loaded
+  await screen.findByText(/Script: (Ready|Missing)/) // the script check has finished
   return view
 }
 
 beforeEach(() => {
   api.fetchCatalog.mockResolvedValue(catalog)
   api.listWorkflows.mockResolvedValue([])
+  api.validateScript.mockResolvedValue({ ready: true, errors: [] })
 })
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
@@ -158,37 +161,151 @@ describe('loading', () => {
 })
 
 describe('call script', () => {
-  const openScriptTab = () => fireEvent.click(screen.getByRole('tab', { name: /Script/ }))
+  const READY = { ready: true, errors: [] }
+  const MISSING = { ready: false, errors: [{ path: 'business.company', message: 'Add your company name' }, { path: 'opening.aiDisclosure', message: 'Required: tell the customer they are talking to an AI assistant' }] }
+  const runButton = () => screen.getByRole('button', { name: /Run/ })
 
-  it('is written in the Script tab, sent when saving, and the tab shows a dot once it has content', async () => {
+  it('shows "Script: Missing" and keeps Run disabled, explaining why, until the script is valid', async () => {
+    api.validateScript.mockResolvedValue(MISSING)
+    await mount()
+    expect(await screen.findByText('Script: Missing')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Add Script/ })).toBeTruthy()
+    await waitFor(() => expect(runButton().disabled).toBe(true))
+    expect(runButton().title).toMatch(/Add a valid script first: Add your company name/)
+  })
+
+  it('shows "Script: Ready" and enables Run once the server says the script is complete', async () => {
+    await mount()
+    expect(await screen.findByText('Script: Ready')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Edit Script/ })).toBeTruthy()
+    await waitFor(() => expect(runButton().disabled).toBe(false))
+  })
+
+  it('the editor lists what is wrong next to the fields and the AI disclosure is required', async () => {
+    api.validateScript.mockResolvedValue(MISSING)
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Add Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Add your company name')).toBeTruthy()
+    expect(within(dialog).getByText(/tell the customer they are talking to an AI assistant/)).toBeTruthy()
+    expect(within(dialog).getByText('2 things to fix')).toBeTruthy()
+    for (const h of ['Business info', 'Opening line', 'Main pitch / purpose of the call', 'Questions to ask', 'Objection handling', 'Closing', 'Rules']) {
+      expect(within(dialog).getByText(h)).toBeTruthy()
+    }
+  })
+
+  it('is saved with the workflow', async () => {
     api.createWorkflow.mockResolvedValue({ id: 'w1' })
     await mount()
-    openScriptTab()
-    fireEvent.change(screen.getByLabelText('Opening line'), { target: { value: 'Hi {{firstName}}, AI assistant here.' } })
-    fireEvent.change(screen.getByLabelText('Script / pitch'), { target: { value: 'We sell solar panels. 20% off.' } })
-    expect(screen.getByRole('tab', { name: /Script ●/ })).toBeTruthy()
-    expect(screen.getByText('30/6000')).toBeTruthy()
-
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Company name'), { target: { value: 'SolarMax' } })
+    fireEvent.change(within(dialog).getByLabelText('Main pitch'), { target: { value: 'We sell solar.' } })
+    fireEvent.click(within(dialog).getByText('Done'))
     fireEvent.click(screen.getByRole('button', { name: /Save/ }))
     await waitFor(() => expect(api.createWorkflow).toHaveBeenCalled())
-    expect(api.createWorkflow.mock.calls[0][0].script).toEqual({ opening: 'Hi {{firstName}}, AI assistant here.', pitch: 'We sell solar panels. 20% off.' })
+    const sent = api.createWorkflow.mock.calls[0][0].script
+    expect(sent.business.company).toBe('SolarMax')
+    expect(sent.pitch).toBe('We sell solar.')
+    expect(sent.opening.aiDisclosure).toBe('I am an AI assistant.')
+  })
+
+  it('edits the question list: add, reorder, remove', async () => {
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Question 1'), { target: { value: 'First?' } })
+    fireEvent.click(within(dialog).getByText('＋ Add question'))
+    fireEvent.change(within(dialog).getByLabelText('Question 2'), { target: { value: 'Second?' } })
+    fireEvent.click(within(dialog).getByLabelText('Move question 2 up'))
+    expect(within(dialog).getByLabelText('Question 1').value).toBe('Second?')
+    expect(within(dialog).getByLabelText('Question 2').value).toBe('First?')
+    fireEvent.click(within(dialog).getByLabelText('Remove question 1'))
+    expect(within(dialog).queryByLabelText('Question 2')).toBeNull()
+    expect(within(dialog).getByLabelText('Question 1').value).toBe('First?')
+  })
+
+  it('previews the script with the sample lead and flags unknown placeholders in red', async () => {
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Company name'), { target: { value: 'SolarMax' } })
+    fireEvent.change(within(dialog).getByLabelText('Greeting'), { target: { value: 'Hi {{name}} from {{company}} {{oops}}' } })
+    fireEvent.change(within(dialog).getByLabelText('Sample lead name'), { target: { value: 'Meera' } })
+    const preview = within(dialog).getByTestId('preview')
+    expect(preview.textContent).toMatch(/Hi Meera from SolarMax \{\{oops\}\}/)
+    expect(preview.querySelector('mark').textContent).toBe('{{oops}}')
+  })
+
+  it('Generate with AI is disabled until the business info is filled, then fills every section', async () => {
+    api.generateScript.mockResolvedValue({
+      business: { company: 'X', offer: 'Y', agentName: 'Z', language: 'English', tone: 'friendly' },
+      opening: { greeting: 'Hi {{name}}', aiDisclosure: 'I am an AI assistant.' }, pitch: 'Drafted pitch',
+      questions: ['Drafted Q1?'], objections: [{ objection: 'too expensive', response: 'drafted answer' }],
+      closing: { interested: 'drafted yes', notInterested: 'drafted no' }, rules: { maxCallMinutes: 4, extra: '' },
+    })
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    const gen = within(dialog).getByRole('button', { name: /Generate with AI/ })
+    expect(gen.disabled).toBe(true)
+    fireEvent.change(within(dialog).getByLabelText('Company name'), { target: { value: 'SolarMax' } })
+    fireEvent.change(within(dialog).getByLabelText('What you offer'), { target: { value: 'Solar panels' } })
+    fireEvent.change(within(dialog).getByLabelText('Agent name'), { target: { value: 'Riya' } })
+    expect(gen.disabled).toBe(false)
+    fireEvent.click(gen)
+    await waitFor(() => expect(within(dialog).getByLabelText('Main pitch').value).toBe('Drafted pitch'))
+    expect(api.generateScript).toHaveBeenCalledWith(expect.objectContaining({ company: 'SolarMax', agentName: 'Riya' }))
+    expect(within(dialog).getByLabelText('Question 1').value).toBe('Drafted Q1?')
+    expect(within(dialog).getByLabelText('Company name').value).toBe('SolarMax') // the user's own business info is kept
+  })
+
+  it('shows the error when AI drafting fails and keeps what was typed', async () => {
+    api.generateScript.mockRejectedValue({ response: { data: { message: 'AI drafting is not configured' } } })
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    for (const [label, value] of [['Company name', 'A'], ['What you offer', 'B'], ['Agent name', 'C']]) fireEvent.change(within(dialog).getByLabelText(label), { target: { value } })
+    fireEvent.change(within(dialog).getByLabelText('Main pitch'), { target: { value: '' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /Generate with AI/ }))
+    expect(await within(dialog).findByText(/AI drafting is not configured/)).toBeTruthy()
+    expect(within(dialog).getByLabelText('Company name').value).toBe('A')
+  })
+
+  it('"Test with mock call" shows a simulated conversation for the chosen customer type', async () => {
+    api.testScript.mockResolvedValue([{ speaker: 'AI', text: 'Hi Meera, I am an AI assistant.' }, { speaker: 'Customer', text: 'too expensive' }])
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Customer type'), { target: { value: 'objection' } })
+    fireEvent.change(within(dialog).getByLabelText('Sample lead name'), { target: { value: 'Meera' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /Test with mock call/ }))
+    const t = await within(dialog).findByTestId('mock-transcript')
+    expect(t.textContent).toMatch(/Hi Meera, I am an AI assistant\./)
+    expect(t.textContent).toMatch(/too expensive/)
+    expect(api.testScript).toHaveBeenCalledWith(expect.objectContaining({ business: expect.any(Object) }), 'objection', 'Meera')
   })
 
   it('is restored when a saved workflow is opened', async () => {
     api.listWorkflows.mockResolvedValue([{ id: 'w9', name: 'Solar campaign', nodeCount: 0 }])
-    api.getWorkflow.mockResolvedValue({ id: 'w9', name: 'Solar campaign', nodes: [], edges: [], script: { opening: 'Hello!', pitch: 'Roof panels, free visit.' } })
+    api.getWorkflow.mockResolvedValue({ id: 'w9', name: 'Solar campaign', nodes: [], edges: [], script: { business: { company: 'SolarMax', offer: 'o', agentName: 'Riya', language: 'Hindi', tone: 'casual' }, opening: { greeting: 'Namaste', aiDisclosure: 'AI here' }, pitch: 'Roof panels.', questions: ['Q?'], objections: [], closing: { interested: 'y', notInterested: 'n' }, rules: { maxCallMinutes: 7, extra: '' } } })
     await mount()
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'w9' } })
     await waitFor(() => expect(api.getWorkflow).toHaveBeenCalledWith('w9'))
-    openScriptTab()
-    expect((await screen.findByLabelText('Script / pitch')).value).toBe('Roof panels, free visit.')
-    expect(screen.getByLabelText('Opening line').value).toBe('Hello!')
+    fireEvent.click(await screen.findByRole('button', { name: /Edit Script/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText('Company name').value).toBe('SolarMax')
+    expect(within(dialog).getByLabelText('Main pitch').value).toBe('Roof panels.')
+    expect(within(dialog).getByLabelText('Language').value).toBe('Hindi')
   })
 
-  it('offers an example when empty', async () => {
+  it('opens the editor when the server refuses a run because the script is missing', async () => {
+    api.createWorkflow.mockResolvedValue({ id: 'w1' })
+    api.startRun.mockRejectedValue({ response: { status: 400, data: { success: false, code: 'SCRIPT_REQUIRED', message: 'Add a valid call script before running: Add your company name' } } })
     await mount()
-    openScriptTab()
-    fireEvent.click(screen.getByText('Insert an example'))
-    expect(screen.getByLabelText('Script / pitch').value).toMatch(/SolarMax/)
+    addFromPalette('Voice Call')
+    fireEvent.click(await screen.findByRole('button', { name: /Run/ }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(await screen.findByText(/Add a valid call script before running/)).toBeTruthy()
   })
 })

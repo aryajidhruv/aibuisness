@@ -8,10 +8,8 @@ const workflowSchema = new mongoose.Schema(
     nodes: { type: [mongoose.Schema.Types.Mixed], default: [] },
     edges: { type: [mongoose.Schema.Types.Mixed], default: [] },
     // What the AI says on the calls: an opening line and the pitch/script it reads and talks from
-    script: {
-      opening: { type: String, default: '', maxlength: 1000 },
-      pitch: { type: String, default: '', maxlength: 6000 },
-    },
+    // Structured call script (see services/script.js); validated by zod on save, checked for readiness before every run
+    script: { type: mongoose.Schema.Types.Mixed, default: null },
     status: { type: String, enum: ['draft', 'active', 'archived'], default: 'draft' },
   },
   { timestamps: true }

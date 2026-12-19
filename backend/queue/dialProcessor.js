@@ -41,7 +41,7 @@ async function processDial(job, { provider, onCompleted, rules, enforceHours, lo
 
   const campaign = claimed.campaignId ? await Campaign.findById(claimed.campaignId).lean() : null;
   const options = campaign
-    ? { scriptTemplate: campaign.scriptTemplate, systemPrompt: campaign.systemPrompt, language: campaign.language, scenario: campaign.scenario }
+    ? { scriptTemplate: campaign.scriptTemplate, systemPrompt: campaign.systemPrompt, language: campaign.language, scenario: campaign.scenario, maxDurationSeconds: campaign.maxDurationSeconds }
     : {};
 
   let providerCallId;

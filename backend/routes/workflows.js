@@ -9,6 +9,10 @@ const { AppError } = require('../middleware/errorHandler');
 const { compileGraph, MAX_NODES, MAX_EDGES } = require('../services/workflow/compile');
 const { publicCatalog } = require('../services/workflow/catalog');
 const { enqueueWorkflowRun } = require('../queue');
+const { rateLimit } = require('express-rate-limit');
+const config = require('../config/env');
+const { scriptSchema, normalizeScript, validateScript, simulateConversation, PERSONAS } = require('../services/script');
+const { generateScript } = require('../services/scriptGenerator');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -19,9 +23,14 @@ const graphBody = z.object({
   name: z.string().trim().min(1, 'Give the workflow a name').max(120),
   nodes: z.array(z.record(z.string(), z.unknown())).max(MAX_NODES),
   edges: z.array(z.record(z.string(), z.unknown())).max(MAX_EDGES),
-  script: z.object({ opening: z.string().max(1000).default(''), pitch: z.string().max(6000).default('') }).optional(),
+  script: z.unknown().optional(),
 });
-const scriptOf = (w) => ({ opening: w.script?.opening || '', pitch: w.script?.pitch || '' });
+// A save without a script field leaves the stored script alone; one that has it must be well-formed
+const parseGraphBody = (raw) => {
+  const { script, ...rest } = graphBody.parse(raw);
+  return script === undefined ? rest : { ...rest, script: scriptSchema.parse(script) };
+};
+const scriptOf = (w) => normalizeScript(w.script);
 
 const objectId = (id) => {
   if (!mongoose.isValidObjectId(id)) throw new AppError(404, 'Not found');
@@ -32,7 +41,35 @@ const own = async (Model, id, userId) => {
   if (!doc) throw new AppError(404, 'Not found');
   return doc;
 };
-const summary = (w) => ({ id: w._id, name: w.name, status: w.status, nodeCount: w.nodes.length, updatedAt: w.updatedAt });
+const summary = (w) => ({ id: w._id, name: w.name, status: w.status, nodeCount: w.nodes.length, updatedAt: w.updatedAt, scriptReady: validateScript(w.script).ready });
+
+// ---- script helpers (declared before "/:id") ----
+const scriptLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many AI drafts. Try again later.' } });
+
+router.post('/script/validate', (req, res) => {
+  const result = validateScript(req.body?.script);
+  res.json({ success: true, ...result });
+});
+
+router.post('/script/generate', scriptLimiter, async (req, res) => {
+  try {
+    const script = await generateScript(req.body?.business, {
+      anthropic: config.ANTHROPIC_API_KEY ? { apiKey: config.ANTHROPIC_API_KEY, model: config.ANTHROPIC_MODEL } : undefined,
+      llm: (config.LLM_API_KEY || config.OPENAI_API_KEY) ? { apiKey: config.LLM_API_KEY || config.OPENAI_API_KEY, baseUrl: config.LLM_BASE_URL, model: config.LLM_MODEL } : undefined,
+    });
+    res.json({ success: true, script, validation: validateScript(script) });
+  } catch (err) {
+    req.log.warn({ err: err.message }, 'Script generation failed');
+    throw new AppError(err.status || 502, err.message || 'Could not draft the script');
+  }
+});
+
+// Offline walk-through of the script (no AI, no cost, no call)
+router.post('/script/test', (req, res) => {
+  const persona = PERSONAS.includes(req.body?.persona) ? req.body.persona : 'interested';
+  const name = String(req.body?.name || 'Asha').slice(0, 60);
+  res.json({ success: true, persona, transcript: simulateConversation(req.body?.script, { name, persona }) });
+});
 
 router.get('/catalog', (req, res) => res.json({ success: true, nodes: publicCatalog() }));
 
@@ -42,7 +79,7 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const body = graphBody.parse(req.body);
+  const body = parseGraphBody(req.body);
   const wf = await Workflow.create({ ...body, userId: req.user.id });
   res.status(201).json({ success: true, workflow: { ...summary(wf), nodes: wf.nodes, edges: wf.edges, script: scriptOf(wf) } });
 });
@@ -59,7 +96,7 @@ router.get('/:id', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-  const body = graphBody.parse(req.body);
+  const body = parseGraphBody(req.body);
   const wf = await own(Workflow, req.params.id, req.user.id);
   Object.assign(wf, body);
   await wf.save();
@@ -80,6 +117,12 @@ router.post('/:id/validate', async (req, res) => {
 
 router.post('/:id/run', campaignLimiter, async (req, res) => {
   const wf = await own(Workflow, req.params.id, req.user.id);
+
+  const scriptCheck = validateScript(wf.script);
+  if (!scriptCheck.ready) {
+    return res.status(400).json({ success: false, code: 'SCRIPT_REQUIRED', message: `Add a valid call script before running: ${scriptCheck.errors[0].message}`, errors: scriptCheck.errors });
+  }
+
 
   const plan = compileGraph({ nodes: wf.nodes, edges: wf.edges });
   if (!plan.ok) return res.status(400).json({ success: false, message: 'The workflow has problems that need fixing before it can run', errors: plan.errors });

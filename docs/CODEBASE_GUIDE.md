@@ -86,6 +86,8 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `rulesEngine.js` | **The decision table**, as pure functions: score bands, follow-up timing, retry/unreachable, caps. Easy to test, no database. |
 | `callPipeline.js` | Applies a decision safely: records call, writes the `Decision`, updates the lead, suppresses, sends SMS once. All idempotent. |
 | `callAnalysis.js` | Calls gpt-4o-mini on the transcript, validates the JSON with zod, retries transient failures. |
+| `script.js` | The structured call script: shape, the "is it complete?" check (AI disclosure, questions, closings, placeholders), placeholder filling, the prompt the voice AI follows, and the offline mock-call simulation. A workflow cannot run without a ready script. |
+| `scriptGenerator.js` | "Generate with AI": drafts every script section from the business info using Claude (or the configured Gemini/OpenAI-compatible model). Always ends with an AI disclosure. |
 | `callEligibility.js` | "May we call this lead right now?" — suppression list, hours, attempts, already in flight. |
 | `csvLeads.js` | Parses CSV, validates every row, builds the bad-row report. |
 | `leadService.js` | Imports validated leads without creating duplicates on re-upload. |
@@ -120,6 +122,7 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `queue.integration.test.js` | Real Redis: dialing, sweeper, de-duplication, retries. |
 | `workflowCompile.test.js`, `workflowEngine.integration.test.js` | Graph validation and real workflow execution. |
 | `twilio.test.js`, `sms.integration.test.js` | Signature check vs Twilio's own library, SMS provider requests, delivery callbacks, STOP, opt-out error. |
+| `script.test.js`, `scriptGenerator.test.js`, `workflowScript.http.test.js`, `vapiProvider.test.js` | Script validation and prompt, AI drafting with fake Claude/Gemini, the HTTP rules (Run refused without a valid script), per-lead filling and model preservation for Vapi. |
 | `phase5.test.js` | Vapi payload shapes, end reasons, LLM retry, the reconciler. |
 | `dashboard.integration.test.js` | Dashboard numbers and per-user isolation. |
 | `helpers/db.js` | Gives each test file its own database so parallel files can't interfere. |
@@ -145,6 +148,8 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `src/workflow/presentation.js` | Icons and the config form definition per node type. |
 | `src/workflow/CalliqNode.jsx` | How a node looks on the canvas. |
 | `src/workflow/Palette.jsx` | Sidebar of draggable nodes ("coming soon" ones are disabled). |
+| `src/workflow/ScriptModal.jsx` | The script editor: business info, opening line (with required AI disclosure), pitch, ordered questions, objection pairs, closings, rules, "Generate with AI", live preview and "Test with mock call". |
+| `src/workflow/script.js` | Empty-script shape and preview helpers used by the editor. |
 | `src/workflow/ConfigPanel.jsx` | The settings form for the selected node. (+ test) |
 | `src/workflow/RunPanel.jsx` | Shows a run's per-step input, output and errors. |
 | `src/workflow/__fixtures__/catalog.json` | Snapshot of the backend node catalog used by tests. |

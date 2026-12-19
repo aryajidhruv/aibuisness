@@ -22,3 +22,8 @@ export const uploadLeadsCsv = (file) => {
   form.append('file', file)
   return unwrap(axios.post(`${API_BASE}/api/leads/upload`, form))
 }
+
+// ---- call script ----
+export const validateScript = (script) => unwrap(axios.post(url('/script/validate'), { script }))
+export const generateScript = (business) => unwrap(axios.post(url('/script/generate'), { business })).then((d) => d.script)
+export const testScript = (script, persona, name) => unwrap(axios.post(url('/script/test'), { script, persona, name })).then((d) => d.transcript)

@@ -25,9 +25,6 @@ const SCENARIOS = ['auto', 'hot_lead', 'interested_callback', 'lukewarm', 'not_i
 // field types: text | textarea | select | number | checkbox
 export const FORMS = {
   voice_call: [
-    { key: 'firstMessage', label: 'First message (optional)', type: 'text', placeholder: 'Leave empty to use the opening line from the Script tab', hint: 'Tell people up front that they are speaking with an AI.' },
-    { key: 'script', label: 'Script for this node (optional)', type: 'textarea', placeholder: 'Leave empty to use the Script tab on the left.', hint: 'Overrides the workflow script, for this Voice Call only.' },
-    { key: 'language', label: 'Language', type: 'select', options: ['Hindi', 'English', 'Hinglish'] },
     { key: 'scenario', label: 'Simulated outcome (mock calls only)', type: 'select', options: SCENARIOS, hint: '"auto" gives each lead a different realistic outcome.' },
   ],
   send_sms: [

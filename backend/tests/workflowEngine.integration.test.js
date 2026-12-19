@@ -16,6 +16,7 @@ const WorkflowRun = require('../Models/workflowRun');
 const Campaign = require('../Models/campaign');
 const { processCompletedCall } = require('../services/callPipeline');
 const { compileGraph } = require('../services/workflow/compile');
+const { validScript } = require('./helpers/script');
 const { executeRun } = require('../services/workflow/engine');
 
 const userId = new mongoose.Types.ObjectId();
@@ -80,7 +81,7 @@ async function createRun(graph, name = 'wf') {
   const plan = compileGraph(graph);
   assert.equal(plan.ok, true, JSON.stringify(plan.errors));
   return WorkflowRun.create({
-    userId, workflowId: wf._id, workflowName: name, graph,
+    userId, workflowId: wf._id, workflowName: name, graph: { script: validScript(), ...graph },
     steps: plan.order.map((id) => ({ nodeId: id, type: plan.nodes.get(id).type, label: plan.nodes.get(id).label, status: 'pending' })),
   });
 }
@@ -187,30 +188,31 @@ test('Interested filter: score >= minimum goes to follow-up, the rest never do',
   assert.equal((await Lead.findById(L.mid._id)).status, 'not_interested');
 });
 
-test('the workflow script reaches the call: opening line + pitch become the campaign prompt, node script overrides', opts, async () => {
+test('the workflow script reaches the call: opening, prompt, language and max duration', opts, async () => {
   const uploadId = `up-${Date.now()}-s`;
   await makeLeads(['hot'], uploadId);
-  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call')], edges: [edge('up', 'call')], script: { opening: 'Hello {{firstName}}, AI assistant here.', pitch: 'We sell solar panels, 20% off.' } };
+  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call')], edges: [edge('up', 'call')] };
   const run = await createRun(graph);
-  await WorkflowRun.updateOne({ _id: run._id }, { $set: { 'graph.script': graph.script } });
   const done = await executeRun(run._id, makeDeps(fakeDial(kindOf)));
   assert.equal(done.status, 'completed', done.error);
   const c = await Campaign.findOne({ workflowRunId: run._id });
-  assert.equal(c.scriptTemplate, 'Hello {{firstName}}, AI assistant here.');
-  assert.match(c.systemPrompt, /We sell solar panels, 20% off\./);
-  assert.match(c.systemPrompt, /AI assistant/);
+  assert.equal(c.scriptTemplate, 'Hi {{name}}, this is Riya from SolarMax. I am an AI assistant.'); // {{name}} is filled per lead at dial time
+  assert.match(c.systemPrompt, /rooftop solar/);
+  assert.match(c.systemPrompt, /Do you pay more than 3000/);
+  assert.match(c.systemPrompt, /too expensive/);
+  assert.equal(c.language, 'English');
+  assert.equal(c.maxDurationSeconds, 300);
+});
 
-  // a script typed on the node itself wins over the workflow script
-  const uploadId2 = `up-${Date.now()}-s2`;
-  await makeLeads(['hot'], uploadId2);
-  const g2 = { nodes: [node('up', 'upload_list', { uploadId: uploadId2 }), node('call', 'voice_call', { script: 'Node level pitch', firstMessage: 'Node opening' })], edges: [edge('up', 'call')] };
-  const run2 = await createRun(g2);
-  await WorkflowRun.updateOne({ _id: run2._id }, { $set: { 'graph.script': graph.script } });
-  await executeRun(run2._id, makeDeps(fakeDial(kindOf)));
-  const c2 = await Campaign.findOne({ workflowRunId: run2._id });
-  assert.equal(c2.scriptTemplate, 'Node opening');
-  assert.match(c2.systemPrompt, /Node level pitch/);
-  assert.doesNotMatch(c2.systemPrompt, /solar/);
+test('a run without a complete script is refused and places no call', opts, async () => {
+  const uploadId = `up-${Date.now()}-ns`;
+  const L = await makeLeads(['hot'], uploadId);
+  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call')], edges: [edge('up', 'call')], script: validScript({ pitch: '' }) };
+  const dial = fakeDial(kindOf);
+  const done = await executeRun((await createRun(graph))._id, makeDeps(dial));
+  assert.equal(done.status, 'failed');
+  assert.match(done.error, /valid call script/);
+  assert.equal(await Call.countDocuments({ leadId: L.hot._id }), 0);
 });
 
 test('after 3 attempts a lead that never answers becomes unreachable', opts, async () => {
