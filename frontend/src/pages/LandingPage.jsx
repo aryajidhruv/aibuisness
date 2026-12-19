@@ -165,13 +165,14 @@ export default function LandingPage({ navigate }) {
         initial={{ y: -30, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: EASE }}
-        className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-16 h-16 transition-all duration-300 ${scrolled ? 'bg-[#06080F]/95 border-b border-white/5 backdrop-blur-xl' : 'bg-transparent'}`}>
+        className={`fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300 ${scrolled ? 'bg-[#06080F]/95 border-b border-white/5 backdrop-blur-xl' : 'bg-transparent'}`}>
+        <div className="max-w-6xl mx-auto h-full px-6 grid grid-cols-[auto_1fr_auto] items-center gap-6">
         <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="text-xl font-black cursor-pointer select-none tracking-tight">
           Call<span className="text-blue-400">IQ</span>
         </div>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center justify-center gap-8">
           {['Features', 'Pricing', 'How it works'].map(l => (
             <a key={l} href={`#${l.toLowerCase().replace(/ /g, '-')}`}
               className="text-sm text-slate-400 hover:text-white transition-colors">
@@ -191,11 +192,12 @@ export default function LandingPage({ navigate }) {
           </motion.button>
         </div>
 
-        <button className="md:hidden p-2" onClick={() => setMenuOpen(o => !o)}>
+        <button className="md:hidden p-2 justify-self-end col-start-3" onClick={() => setMenuOpen(o => !o)}>
           <div className="w-5 h-0.5 bg-white mb-1" />
           <div className="w-5 h-0.5 bg-white mb-1" />
           <div className="w-5 h-0.5 bg-white" />
         </button>
+        </div>
       </motion.nav>
 
       {/* Mobile Menu */}
@@ -272,7 +274,7 @@ export default function LandingPage({ navigate }) {
             </motion.button>
           </motion.div>
 
-          <motion.div variants={fadeUp} className="flex items-center justify-center gap-12 border-t border-white/5 pt-10">
+          <motion.div variants={fadeUp} className="grid grid-cols-3 max-w-xl mx-auto gap-6 border-t border-white/5 pt-10">
             {STATS.map((s, i) => (
               <motion.div
                 key={s.num}

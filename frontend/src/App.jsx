@@ -64,16 +64,10 @@ export default function App() {
   // ✅ Jab tak auth check nahi hua, blank screen dikho (flicker avoid)
   if (!authChecked) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: '#080C14', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        color: '#64748b',
-        fontSize: '14px'
-      }}>
-        Loading...
+      <div style={{ minHeight: '100vh', background: '#06080F', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+        <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', letterSpacing: '-0.02em' }}>Call<span style={{ color: '#60a5fa' }}>IQ</span></div>
+        <div role="status" aria-label="Loading" style={{ width: 34, height: 34, borderRadius: '50%', border: '3px solid rgba(96,165,250,0.18)', borderTopColor: '#60a5fa', animation: 'calliq-spin 0.8s linear infinite' }} />
+        <style>{'@keyframes calliq-spin{to{transform:rotate(360deg)}}'}</style>
       </div>
     )
   }
