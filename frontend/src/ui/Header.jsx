@@ -59,20 +59,20 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
   return (
     <>
       <header role="banner" className="ds-header fixed top-0 inset-x-0 z-50 pointer-events-none mix-blend-normal" style={{ paddingTop: 22, paddingBottom: solid ? 14 : 0, color: 'var(--text)', background: solid ? 'var(--bg)' : 'transparent', transform: hidden ? 'translateY(-110%)' : 'none', transition: 'transform .6s var(--expo), background-color .4s' }}>
-        <div className="ds-grid pointer-events-none" style={{ alignItems: 'start' }}>
-          <div className="col-span-6 md:col-span-3 pointer-events-auto">
+        <div className="flex justify-between items-start pointer-events-none" style={{ padding: '0 var(--m)', gap: 24 }}>
+          <div className="pointer-events-auto">
             <button type="button" onClick={onHome} className="text-left" aria-label="CallIQ home">
               <span style={{ display: 'inline-block', background: 'var(--text)', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 14, fontWeight: 500, letterSpacing: '.06em', textTransform: 'uppercase', padding: '0 10px', lineHeight: '24px' }}>CallIQ</span><br />
               <MonoLabel className="inline-flex items-center gap-2"><span className="pulse-dot" aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />Live</MonoLabel>
             </button>
           </div>
 
-          <div className="hidden md:block col-span-3 pointer-events-auto">
+          <div className="hidden md:block pointer-events-auto">
             <MonoLabel>Available worldwide</MonoLabel><br />
             <LiveClock />
           </div>
 
-          <div className="hidden md:flex col-span-3 flex-col items-start pointer-events-auto">
+          <div className="hidden md:flex flex-col items-start pointer-events-auto">
             <button type="button" onClick={toggleTheme} aria-pressed={theme === 'paper'} data-hover>
               <MonoLabel>Lights {theme === 'paper' ? 'on' : 'off'}</MonoLabel>
             </button>
@@ -81,12 +81,12 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
             </button>
           </div>
 
-          <nav aria-label="Primary" className="hidden md:flex col-span-3 flex-col items-start gap-0.5 pointer-events-auto">
+          <nav aria-label="Primary" className="hidden md:flex flex-col items-end pointer-events-auto">
             {nav.map(item)}
           </nav>
 
           {/* narrow widths: logo | menu | Log in */}
-          <div className="md:hidden col-span-6 flex justify-end items-start gap-5 pointer-events-auto">
+          <div className="md:hidden flex justify-end items-start gap-5 pointer-events-auto">
             <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><MonoLabel active>Menu</MonoLabel></button>
             <button type="button" onClick={() => onLogin?.()}><MonoLabel block active={current === 'login'}>Log in</MonoLabel></button>
           </div>

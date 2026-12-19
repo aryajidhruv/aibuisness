@@ -116,7 +116,7 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
 
       {/* the framed hit area over the active card */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 3 }}>
-        <Bracket ref={frameBox} className="pointer-events-auto" style={{ width: '40vw', height: '25vw', opacity: info ? 0 : 1, transition: 'opacity .6s var(--expo)', margin: 0 }}>
+        <Bracket ref={frameBox} className="pointer-events-auto" style={{ width: '36vw', height: '22.5vw', opacity: info ? 0 : 1, transition: 'opacity .6s var(--expo)', margin: 0 }}>
           <button type="button" aria-label={`Open ${f.name}`} data-hover className="absolute inset-0 w-full h-full" style={{ background: 'transparent' }}
             onMouseEnter={() => { if (reel.current) reel.current.held = true }}
             onMouseLeave={() => { if (reel.current) reel.current.held = false }}
@@ -151,7 +151,7 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
       </div>
 
       {/* hero copy over the first card */}
-      <div className="absolute inset-x-0 flex flex-col items-center text-center pointer-events-none" style={{ zIndex: 5, top: '11vh', opacity: first ? 1 : 0, transition: 'opacity .8s var(--expo)', color: '#ecece8' }}>
+      <div className="absolute inset-x-0 flex flex-col items-center text-center pointer-events-none" style={{ zIndex: 5, top: 'max(11vh, 128px)', opacity: first ? 1 : 0, transition: 'opacity .8s var(--expo)', color: '#ecece8' }}>
         <h1 aria-label="Next-gen outreach with AI Voice Agents">
           <SplitText text="Next-gen outreach" delay={ready ? 0.1 : 99} />
           <span style={{ display: 'inline-block', background: '#ecece8', color: '#0b0b0b', padding: '0 .22em', marginTop: '.06em' }}>
@@ -159,7 +159,7 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
           </span>
         </h1>
       </div>
-      <style>{'[data-testid="stage"] h1{font-family:var(--sans);font-size:clamp(30px,4.4vw,64px);letter-spacing:-.04em;line-height:1}@keyframes ds-fade{from{opacity:0}to{opacity:.6}}'}</style>
+      <style>{'[data-testid="stage"] h1{font-family:var(--sans);font-size:clamp(28px,3.6vw,56px);letter-spacing:-.04em;line-height:1}@keyframes ds-fade{from{opacity:0}to{opacity:.6}}'}</style>
       <div className="absolute inset-x-0 flex justify-center gap-4" style={{ zIndex: 6, bottom: mobile ? 'calc(var(--m) + 54px)' : 'calc(var(--m) + 6px)', opacity: first ? 1 : 0, pointerEvents: first ? 'auto' : 'none', transition: 'opacity .8s var(--expo)' }}>
         <Pill onClick={onGetStarted} style={{ width: 168 }}>Get Started</Pill>
         <Pill outline onClick={onSeeDashboard} style={{ width: 168 }}>Log in</Pill>

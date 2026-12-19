@@ -76,7 +76,7 @@ export class Reel {
     this.camera.updateProjectionMatrix()
     const visH = 2 * CAM_Z * Math.tan((FOV * Math.PI) / 360)
     const visW = visH * this.camera.aspect
-    this.cardW = Math.min(visW * (this.mobile ? 0.8 : 0.4), visH * 1.1)
+    this.cardW = Math.min(visW * (this.mobile ? 0.8 : 0.36), visH * 1.1)
     this.cardH = this.cardW * 0.625
     this.gap = this.cardH * 1.3
     this.visW = visW; this.visH = visH
