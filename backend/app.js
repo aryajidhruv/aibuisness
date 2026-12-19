@@ -5,6 +5,7 @@ const cookieParser = require('cookie-parser');
 const passport = require('passport');
 const pinoHttp = require('pino-http');
 const mongoose = require('mongoose');
+const { queueHealth } = require('./queue');
 
 const config = require('./config/env');
 const logger = require('./lib/logger');
@@ -41,9 +42,11 @@ app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.use(passport.initialize());
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
-  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down' });
+  const queueUp = await queueHealth();
+  // Only the database makes the service unhealthy; a down queue degrades (calls can't be scheduled) but pages still load
+  res.status(dbUp ? 200 : 503).json({ status: dbUp && queueUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', queue: queueUp ? 'up' : 'down' });
 });
 
 app.use('/api/auth/login', authLimiter);

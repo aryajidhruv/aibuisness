@@ -15,6 +15,9 @@ const leadSchema = new mongoose.Schema(
     followUpCount: { type: Number, default: 0, min: 0 },
     nextCallAt: { type: Date, default: null },
 
+    // Script/prompt used for this lead's calls (follow-ups reuse it)
+    campaignId: { type: mongoose.Schema.Types.ObjectId, ref: 'Campaign' },
+
     // Which CSV import this lead last appeared in
     uploadId: { type: String },
     uploadedAt: { type: Date },

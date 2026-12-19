@@ -44,7 +44,7 @@ async function handleCallCompleted(input) {
 }
 
 const callProvider =
-  config.CALL_PROVIDER === 'vapi'
+  config.TELEPHONY_PROVIDER === 'vapi'
     ? createVapiCallProvider({
         apiKey: config.VAPI_API_KEY,
         assistantId: config.VAPI_ASSISTANT_ID,
@@ -52,4 +52,7 @@ const callProvider =
       })
     : createMockCallProvider({ onCompleted: handleCallCompleted, delayMs: config.MOCK_CALL_DELAY_MS, logger });
 
-module.exports = { callProvider, handleCallCompleted, rules };
+// Real calls always respect calling hours. The mock skips them (so demos work at any time) unless told not to.
+const enforceHours = config.TELEPHONY_PROVIDER === 'vapi' || config.ENFORCE_CALLING_HOURS_IN_MOCK;
+
+module.exports = { callProvider, handleCallCompleted, rules, enforceHours };

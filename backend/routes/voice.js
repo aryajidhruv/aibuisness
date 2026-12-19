@@ -1,6 +1,5 @@
 const express = require('express');
 const { z } = require('zod');
-const config = require('../config/env');
 const Lead = require('../Models/lead');
 const Call = require('../Models/call');
 const Decision = require('../Models/decision');
@@ -13,13 +12,13 @@ const { getLatestBatch } = require('../services/leadService');
 const { checkCallable } = require('../services/callEligibility');
 const { outcomeFromVapi } = require('../services/providers/vapiCallProvider');
 const { SCENARIO_NAMES } = require('../services/providers/mockCallProvider');
-const { callProvider, handleCallCompleted, rules } = require('../services/providers');
+const { callProvider, handleCallCompleted, rules, enforceHours } = require('../services/providers');
+const Campaign = require('../Models/campaign');
+const { AppError } = require('../middleware/errorHandler');
+const { enqueueBulk, dialJobId } = require('../queue');
 const { leadToLegacy } = require('../lib/serializers');
 
 const router = express.Router();
-
-// Real calls always respect calling hours. The mock skips them (so demos work at any time) unless told not to.
-const enforceHours = config.CALL_PROVIDER === 'vapi' || config.ENFORCE_CALLING_HOURS_IN_MOCK;
 
 // ---- Upload / list (kept compatible with the existing campaign pages) ----
 router.post('/upload', requireAuth, csvUpload, uploadLeads(leadToLegacy));
@@ -43,42 +42,46 @@ router.post('/run-campaign', requireAuth, campaignLimiter, async (req, res) => {
   const now = new Date();
 
   const report = [];
-  let attempted = 0;
+  const toDial = [];
 
   for (const lead of batch) {
     const base = { leadId: lead._id, phone: lead.phone };
 
     const check = checkCallable(lead, { now, rules, enforceHours });
     if (!check.ok) {
-      // Remember when to try again so the scheduler (Phase 3) can pick it up
+      // Remember when to try again; the scheduler dials it when the window opens
       if (check.reason === 'outside_calling_hours' && !lead.nextCallAt) {
         await Lead.updateOne({ _id: lead._id }, { $set: { nextCallAt: check.retryAt } });
       }
       report.push({ ...base, status: 'skipped', reason: check.reason, ...(check.retryAt && { retryAt: check.retryAt }) });
       continue;
     }
+    toDial.push(lead);
+  }
 
-    attempted += 1;
+  if (toDial.length > 0) {
+    // The script lives on a campaign record so scheduled follow-ups use the same one
+    const campaign = await Campaign.create({ userId: req.user.id, ...options });
+    await Lead.updateMany({ _id: { $in: toDial.map((l) => l._id) } }, { $set: { campaignId: campaign._id } });
+
     try {
-      const { providerCallId } = await callProvider.placeCall(lead, options);
-      await Lead.updateOne(
-        { _id: lead._id },
-        {
-          $set: { status: lead.status === 'follow_up' ? 'follow_up' : 'contacted', nextCallAt: null, lastCallId: providerCallId, lastCallStatus: 'queued', lastCalledAt: new Date() },
-          $inc: { attempts: 1 },
-        }
+      await enqueueBulk(
+        toDial.map((l) => ({
+          name: 'dial',
+          data: { leadId: String(l._id), userId: String(req.user.id) },
+          opts: { jobId: dialJobId('run', l._id, campaign._id) },
+        }))
       );
-      report.push({ ...base, status: 'queued', callId: providerCallId });
     } catch (err) {
-      req.log.error({ err, leadId: lead._id }, 'Placing call failed');
-      await Lead.updateOne({ _id: lead._id }, { $set: { lastCallStatus: 'failed', lastCalledAt: new Date() } });
-      report.push({ ...base, status: 'failed', error: err.message });
+      req.log.error({ err }, 'Could not enqueue calls');
+      throw new AppError(503, 'Call queue is unavailable. Try again shortly.');
     }
+    for (const l of toDial) report.push({ leadId: l._id, phone: l.phone, status: 'queued' });
   }
 
   res.json({
     success: true,
-    message: `Campaign fired! ${attempted} calls attempted (${callProvider.name}).`,
+    message: `Campaign fired! ${toDial.length} calls queued (${callProvider.name}).`,
     provider: callProvider.name,
     report,
   });

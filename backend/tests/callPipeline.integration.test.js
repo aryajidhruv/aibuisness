@@ -3,7 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 
-const URI = process.env.TEST_MONGO_URI;
+const { testDbUri } = require('./helpers/db');
+const URI = testDbUri(process.env.TEST_MONGO_URI, 'pipeline');
 const opts = { skip: URI ? false : 'set TEST_MONGO_URI to run database tests' };
 
 const Lead = require('../Models/lead');

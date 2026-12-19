@@ -45,3 +45,8 @@ test("hours are judged in the lead's own timezone", () => {
   // 06:00Z is 11:30 in Kolkata (open) but 02:00 in New York (closed)
   assert.equal(checkCallable(lead({ timezone: 'America/New_York' }), { now: NOW }).reason, 'outside_calling_hours');
 });
+
+test('in-flight check can be skipped (the worker claims the lead atomically instead)', () => {
+  const recent = lead({ lastCallStatus: 'queued', lastCalledAt: new Date(NOW.getTime() - 60e3) });
+  assert.equal(checkCallable(recent, { now: NOW, checkInFlight: false }).ok, true);
+});
