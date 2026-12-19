@@ -226,6 +226,7 @@ router.get('/me', requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found' });
+    generateTokenAndSetCookie(user, res); // sliding session: every visit extends the login by another 7 days
     res.json({ success: true, user });
   } catch (err) {
     res.status(500).json({ message: err.message });

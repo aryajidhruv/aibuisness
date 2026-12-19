@@ -14,6 +14,15 @@ axios.interceptors.request.use((config) => {
   return config
 })
 
+// A 401 from our API (outside the login calls themselves) means the session is gone: tell the app
+axios.interceptors.response.use((res) => res, (err) => {
+  const url = err.config?.url || ''
+  if (err.response?.status === 401 && url.startsWith(API_ORIGIN) && !/\/api\/auth\/(login|register|google|me|logout)/.test(url)) {
+    window.dispatchEvent(new Event('calliq:unauthorized'))
+  }
+  return Promise.reject(err)
+})
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <GoogleOAuthProvider clientId={env.VITE_GOOGLE_CLIENT_ID}>
       <App />

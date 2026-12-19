@@ -13,6 +13,13 @@ import axios from 'axios'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
 
+// Pages that need a login. The current page lives in the URL hash so a refresh keeps you where you were.
+const PRIVATE_PAGES = ['dashboard', 'campaign', 'results', 'dialer', 'workflow', 'onboarding']
+const pageFromHash = () => {
+  const p = window.location.hash.replace(/^#\/?/, '')
+  return PRIVATE_PAGES.includes(p) ? p : null
+}
+
 export default function App() {
   const [page, setPage] = useState('landing')
   const [campaign, setCampaign] = useState(null)
@@ -21,6 +28,7 @@ export default function App() {
   const navigate = (to, data) => {
     if (data) setCampaign(data)
     setPage(to)
+    window.history.replaceState(null, '', PRIVATE_PAGES.includes(to) ? `#/${to}` : window.location.pathname)
     window.scrollTo(0, 0)
   }
 
@@ -33,9 +41,10 @@ export default function App() {
         })
         if (res.data.success) {
           // Cookie valid hai — dashboard pe bhejo
-          setPage('dashboard')
+          setPage(pageFromHash() || 'dashboard')
         }
       } catch (err) {
+        if (pageFromHash() && err.response?.status === 401) setPage('login') // wanted a private page: ask for login
         // Cookie nahi hai ya expire ho gayi — landing page pe rehne do
         console.log('Not logged in, showing landing page')
       } finally {
@@ -43,6 +52,13 @@ export default function App() {
       }
     }
     checkAuth()
+  }, [])
+
+  // Any API call that comes back 401 means the session ended: go to the login page instead of failing silently
+  useEffect(() => {
+    const onUnauthorized = () => setPage((p) => (PRIVATE_PAGES.includes(p) ? 'login' : p))
+    window.addEventListener('calliq:unauthorized', onUnauthorized)
+    return () => window.removeEventListener('calliq:unauthorized', onUnauthorized)
   }, [])
 
   // ✅ Jab tak auth check nahi hua, blank screen dikho (flicker avoid)
