@@ -12,6 +12,21 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
   const { theme, toggleTheme, sound, toggleSound, tick } = useTheme()
   const [open, setOpen] = useState(false)
   const overlay = useRef(null)
+  const [hidden, setHidden] = useState(false)
+  const [solid, setSolid] = useState(false)
+
+  // Over the page content the header slides away on scroll down and returns (on a solid bar) on scroll up
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      setSolid(y > 80)
+      setHidden(y > 120 && y > last)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const nav = [
     { id: 'product', label: 'Product', go: () => { onHome?.(); setTimeout(() => scrollToId('features'), 50) } },
@@ -43,7 +58,7 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
 
   return (
     <>
-      <header role="banner" className="fixed top-0 inset-x-0 z-50 pointer-events-none mix-blend-normal" style={{ paddingTop: 'var(--top)', color: 'var(--text)' }}>
+      <header role="banner" className="fixed top-0 inset-x-0 z-50 pointer-events-none mix-blend-normal" style={{ paddingTop: 'var(--top)', paddingBottom: solid ? 16 : 0, color: 'var(--text)', background: solid ? 'var(--bg)' : 'transparent', transform: hidden ? 'translateY(-110%)' : 'none', transition: 'transform .6s var(--expo), background-color .4s' }}>
         <div className="ds-grid pointer-events-none" style={{ alignItems: 'start' }}>
           <div className="col-span-6 md:col-span-3 pointer-events-auto">
             <button type="button" onClick={onHome} className="text-left" aria-label="CallIQ home">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { prefersReducedMotion, isTestEnv, useTheme } from './theme.jsx'
 
@@ -16,14 +16,14 @@ export function MonoLabel({ as: Tag = 'span', active = false, block = false, cla
 }
 
 /** Four corner ticks around any element. */
-export function Bracket({ as: Tag = 'div', className = '', children, ...rest }) {
+export const Bracket = forwardRef(function Bracket({ as: Tag = 'div', className = '', children, ...rest }, ref) {
   return (
-    <Tag className={`ds-bracket ${className}`} {...rest}>
+    <Tag ref={ref} className={`ds-bracket ${className}`} {...rest}>
       <i /><i /><i /><i />
       {children}
     </Tag>
   )
-}
+})
 
 /** "002 / 008" */
 export function Counter({ value, total, width = 3, className = '' }) {
@@ -49,7 +49,7 @@ export function LiveClock({ className = '' }) {
  * Line-masked reveal: each line (split on "\n") sits in an overflow-hidden mask and its words
  * slide up from translateY(100%), stagger .03s, expo.out.
  */
-export function SplitText({ text, as: Tag = 'div', className = '', delay = 0, onView = false, stagger = 0.03, duration = 1.1 }) {
+export function SplitText({ text, as: Tag = 'div', className = '', style, delay = 0, onView = false, stagger = 0.03, duration = 1.1 }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -66,7 +66,7 @@ export function SplitText({ text, as: Tag = 'div', className = '', delay = 0, on
   }, [text, delay, onView, stagger, duration])
 
   return (
-    <Tag ref={ref} className={className} aria-label={text.replace(/\n/g, ' ')}>
+    <Tag ref={ref} style={style} className={className} aria-label={text.replace(/\n/g, ' ')}>
       {String(text).split('\n').map((line, i) => (
         <span key={i} className="ds-split-line" aria-hidden="true">
           {line.split(' ').map((w, j, arr) => (
