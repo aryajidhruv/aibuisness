@@ -184,7 +184,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
         <div className="hidden md:flex items-center gap-3">
           <button onClick={() => navigate(loggedIn ? 'dashboard' : 'login')}
             className="text-sm text-slate-300 px-4 py-2 rounded-lg hover:bg-white/5 transition-all">
-            {loggedIn ? 'Dashboard' : 'Log in'}
+            Log in
           </button>
           <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
             className="text-sm bg-white text-black font-semibold px-5 py-2 rounded-lg hover:bg-slate-100 transition-all">
