@@ -21,7 +21,7 @@ const Signup = ({ navigate }) => {
         withCredentials: true
       });
       console.log('User registered:', res.data);
-      navigate('onboarding');
+      navigate('dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Signup failed. Please try again.');
     } finally {

@@ -186,7 +186,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
             className="text-sm text-slate-300 px-4 py-2 rounded-lg hover:bg-white/5 transition-all">
             Log in
           </button>
-          <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
+          <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'dashboard' : 'signup')}
             className="text-sm bg-white text-black font-semibold px-5 py-2 rounded-lg hover:bg-slate-100 transition-all">
             Get Started
           </motion.button>
@@ -224,7 +224,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.4, ease: EASE }}
-              onClick={() => { setMenuOpen(false); navigate('onboarding') }}
+              onClick={() => { setMenuOpen(false); navigate(loggedIn ? 'dashboard' : 'signup') }}
               className="mt-4 bg-white text-black font-bold px-8 py-3 rounded-xl text-lg">
               Get Started
             </motion.button>
@@ -264,7 +264,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
           </motion.p>
 
           <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
+            <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'dashboard' : 'signup')}
               className="bg-white text-black font-bold px-8 py-3.5 rounded-xl hover:bg-slate-100 transition-all text-sm w-full sm:w-auto">
               Get Started Free →
             </motion.button>
@@ -394,7 +394,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
                     <span key={tag} className="text-xs bg-white/5 border border-white/10 text-slate-300 px-3 py-1.5 rounded-full">{tag}</span>
                   ))}
                 </div>
-                <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
+                <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'dashboard' : 'signup')}
                   className="bg-white text-black font-bold px-6 py-3 rounded-xl text-sm hover:bg-slate-100 transition-all">
                   Get Started →
                 </motion.button>
@@ -609,7 +609,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
                   ))}
                 </ul>
                 <div className="text-[10px] text-slate-600 mb-4">{plan.badge}</div>
-                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
+                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'dashboard' : 'signup')}
                   className={`w-full py-3 rounded-xl text-sm font-bold transition-colors ${plan.highlight ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'}`}>
                   Get Started
                 </motion.button>
@@ -718,7 +718,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
           </motion.h2>
           <motion.p variants={fadeUp} className="text-slate-400 mb-10 text-lg">Everything your sales team needs, powered by AI. Launch in 3 minutes.</motion.p>
           <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate('onboarding')}
+            <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} onClick={() => navigate(loggedIn ? 'dashboard' : 'signup')}
               className="bg-white text-black font-bold px-10 py-4 rounded-xl hover:bg-slate-100 transition-all text-base w-full sm:w-auto">
               Get Started Free →
             </motion.button>
