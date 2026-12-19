@@ -73,11 +73,16 @@ export default function DashboardPage({ navigate, campaign }) {
   const allRows = [...newCampaignRow, ...recentCalls]
 
   const statCards = [
-    { label: 'Total contacts', value: stats?.totalCalls || 0,  icon: '👥' },
-    { label: 'Calls made',     value: stats?.totalCalls || 0,  icon: '📞' },
-    { label: 'Answered',       value: stats?.called || 0,      icon: '✅' },
-    { label: 'Hot leads',      value: stats?.called || 0,      icon: '🔥' },
+    { label: 'Calls made',          value: stats?.totalCalls || 0,         icon: '📞' },
+    { label: 'Interested rate',     value: `${stats?.interestedRate || 0}%`, icon: '🔥', hint: `${stats?.interested || 0} of ${stats?.scored || 0} scored` },
+    { label: 'Follow-ups scheduled', value: stats?.followUpsScheduled || 0, icon: '🗓️' },
+    { label: 'SMS sent',            value: stats?.smsSent || 0,            icon: '💬' },
+    { label: 'Not interested',      value: stats?.notInterestedCount || 0, icon: '🚫' },
+    { label: 'Unreachable',         value: stats?.unreachable || 0,        icon: '📵' },
+    { label: 'Average score',       value: stats?.averageScore ?? '—',     icon: '🎯' },
+    { label: 'Leads',               value: stats?.totalLeads || 0,         icon: '👥' },
   ]
+  const fmt = (d) => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
 
   const handleLogout = async () => {
     try {
@@ -176,9 +181,10 @@ export default function DashboardPage({ navigate, campaign }) {
                 className="bg-[#0D1117] border border-white/5 rounded-2xl p-5 relative overflow-hidden">
                 <div className="text-2xl mb-3">{s.icon}</div>
                 <div className="text-3xl font-black text-white" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                  {s.value.toLocaleString()}
+                  {typeof s.value === 'number' ? s.value.toLocaleString() : s.value}
                 </div>
                 <div className="text-xs text-slate-500 mt-1 uppercase tracking-wider">{s.label}</div>
+                {s.hint && <div className="text-[11px] text-slate-600 mt-1">{s.hint}</div>}
               </motion.div>
             ))}
           </motion.div>
@@ -221,7 +227,7 @@ export default function DashboardPage({ navigate, campaign }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-white/5">
-                    {['Name', 'Phone', 'Status', 'Reason', 'Date', ''].map(h => (
+                    {['Name', 'Phone', 'Outcome', 'Score', 'Decision', 'Date', ''].map(h => (
                       <th key={h} className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider whitespace-nowrap">
                         {h}
                       </th>
@@ -251,7 +257,8 @@ export default function DashboardPage({ navigate, campaign }) {
                           {row.status || '—'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-slate-500 text-xs">{row.endedReason || '—'}</td>
+                      <td className="px-6 py-4 text-slate-300 text-xs font-mono">{row.score ?? '—'}</td>
+                      <td className="px-6 py-4 text-slate-500 text-xs max-w-xs" title={row.decision?.reason}>{row.decision ? row.decision.action.replace(/_/g, ' ') : (row.endedReason || '—')}</td>
                       <td className="px-6 py-4 text-slate-600 text-xs">
                         {row.createdAt ? new Date(row.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
                       </td>
@@ -268,6 +275,44 @@ export default function DashboardPage({ navigate, campaign }) {
             </div>
           )}
         </motion.div>
+
+        {!loading && (
+          <div className="grid lg:grid-cols-2 gap-6 mt-6">
+            <section className="bg-[#0D1117] border border-white/5 rounded-2xl overflow-hidden" aria-label="Upcoming follow-ups">
+              <h2 className="font-black px-6 py-4 border-b border-white/5" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Upcoming follow-ups</h2>
+              {(stats?.upcomingFollowUps || []).length === 0 ? (
+                <p className="px-6 py-8 text-slate-600 text-sm">No follow-ups scheduled.</p>
+              ) : (
+                <ul>
+                  {stats.upcomingFollowUps.map((f) => (
+                    <li key={f.id} className="flex justify-between gap-3 px-6 py-3 border-b border-white/5 last:border-b-0 text-sm">
+                      <span className="text-white">{f.name} <span className="text-slate-600 font-mono text-xs">{f.phone}</span></span>
+                      <span className="text-slate-400 text-xs whitespace-nowrap">{fmt(f.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="bg-[#0D1117] border border-white/5 rounded-2xl overflow-hidden" aria-label="Not interested">
+              <h2 className="font-black px-6 py-4 border-b border-white/5" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Not interested (never called again)</h2>
+              {(stats?.notInterested || []).length === 0 ? (
+                <p className="px-6 py-8 text-slate-600 text-sm">Nobody yet.</p>
+              ) : (
+                <ul>
+                  {stats.notInterested.map((n) => (
+                    <li key={n.id} className="px-6 py-3 border-b border-white/5 last:border-b-0 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <span className="text-white">{n.name || 'Unknown'} <span className="text-slate-600 font-mono text-xs">{n.phone}</span></span>
+                        {n.doNotCall && <span className="text-xs text-red-400">do not call</span>}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">{n.reason}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
       </main>
     </div>
   )

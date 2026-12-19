@@ -12,6 +12,8 @@ const schema = z
 
     MONGO_URI: required,
     JWT_SECRET: z.string().min(16, 'must be at least 16 characters'),
+    // Frontend and API on different sites (e.g. Vercel + Render) need 'none'; same-site deployments keep 'lax'
+    COOKIE_SAMESITE: z.enum(['lax', 'none', 'strict']).default('lax'),
     CLIENT_URL: z.string().url(),
     PUBLIC_BASE_URL: z.string().url(),
 

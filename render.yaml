@@ -1,0 +1,66 @@
+# Render blueprint: API + worker (same code, two processes) + managed Redis.
+# MongoDB lives on Atlas; the frontend is deployed on Vercel (see README).
+# Secrets marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: calliq-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: RUN_WORKER, value: "false" }      # the worker runs as its own service below
+      - { key: COOKIE_SAMESITE, value: none }    # frontend (Vercel) and API are different sites
+      - { key: REDIS_URL, fromService: { type: redis, name: calliq-redis, property: connectionString } }
+      - { key: MONGO_URI, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: CLIENT_URL, sync: false }          # https://<your>.vercel.app
+      - { key: PUBLIC_BASE_URL, sync: false }     # https://calliq-api.onrender.com
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_CALLBACK_URL, sync: false }
+      - { key: TELEPHONY_PROVIDER, value: vapi }
+      - { key: VAPI_API_KEY, sync: false }
+      - { key: VAPI_ASSISTANT_ID, sync: false }
+      - { key: VAPI_PHONE_NUMBER_ID, sync: false }
+      - { key: VAPI_WEBHOOK_SECRET, sync: false }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: SMS_PROVIDER, value: twilio }
+      - { key: TWILIO_ACCOUNT_SID, sync: false }
+      - { key: TWILIO_AUTH_TOKEN, sync: false }
+      - { key: TWILIO_FROM_NUMBER, sync: false }
+
+  - type: worker
+    name: calliq-worker
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm run worker
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: REDIS_URL, fromService: { type: redis, name: calliq-redis, property: connectionString } }
+      # Same values as the API for everything below (use an environment group in Render to share them)
+      - { key: MONGO_URI, sync: false }
+      - { key: JWT_SECRET, sync: false }
+      - { key: CLIENT_URL, sync: false }
+      - { key: PUBLIC_BASE_URL, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_CALLBACK_URL, sync: false }
+      - { key: TELEPHONY_PROVIDER, value: vapi }
+      - { key: VAPI_API_KEY, sync: false }
+      - { key: VAPI_ASSISTANT_ID, sync: false }
+      - { key: VAPI_PHONE_NUMBER_ID, sync: false }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: SMS_PROVIDER, value: twilio }
+      - { key: TWILIO_ACCOUNT_SID, sync: false }
+      - { key: TWILIO_AUTH_TOKEN, sync: false }
+      - { key: TWILIO_FROM_NUMBER, sync: false }
+
+  - type: redis
+    name: calliq-redis
+    plan: free
+    ipAllowList: []   # internal connections only
+    maxmemoryPolicy: noeviction   # BullMQ requires this

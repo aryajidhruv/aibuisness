@@ -1,3 +1,4 @@
+const config = require('../config/env');
 // Zaruri packages ko import kar rahe hain
 const express = require('express');
 const { z } = require('zod');
@@ -32,7 +33,7 @@ const generateTokenAndSetCookie = (user, res) => {
   res.cookie('token', authToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: config.COOKIE_SAMESITE,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
@@ -236,7 +237,7 @@ router.get('/me', requireAuth, async (req, res) => {
 // Logout
 // -------------------------------------------------------------------------
 router.get('/logout', (req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: config.COOKIE_SAMESITE });
   res.json({ message: "Logged out successfully!" });
 });
 
