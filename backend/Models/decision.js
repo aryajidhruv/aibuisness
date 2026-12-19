@@ -16,7 +16,7 @@ const decisionSchema = new mongoose.Schema(
     incrementFollowUp: { type: Boolean, default: false },
 
     smsText: { type: String, default: null },
-    smsStatus: { type: String, enum: [null, 'sent', 'failed'], default: null },
+    smsStatus: { type: String, enum: [null, 'sending', 'sent', 'failed'], default: null },
     smsId: String,
     smsError: String,
 

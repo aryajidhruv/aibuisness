@@ -84,14 +84,19 @@ async function processCompletedCall(call, { smsProvider, rules = DEFAULT_RULES, 
     );
   }
 
-  // 4. SMS (at most once per decision, even across retries)
-  if (decision.smsText && !decision.smsStatus) {
-    try {
-      const { id } = await smsProvider.send({ to: lead.phone, body: decision.smsText });
-      await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'sent', smsId: id } });
-    } catch (err) {
-      logger?.error({ err, callId }, 'SMS failed');
-      await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'failed', smsError: err.message } });
+  // 4. SMS: at most once per decision. The send is claimed atomically *before* sending, so racing
+  //    deliveries (or a resume after a crash) can never text the customer twice. If the process
+  //    dies mid-send the claim stays as 'sending' and no retry happens: a missed text beats a duplicate.
+  if (decision.smsText) {
+    const claimed = await Decision.findOneAndUpdate({ _id: decision._id, smsStatus: null }, { $set: { smsStatus: 'sending' } });
+    if (claimed) {
+      try {
+        const { id } = await smsProvider.send({ to: lead.phone, body: decision.smsText });
+        await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'sent', smsId: id } });
+      } catch (err) {
+        logger?.error({ err, callId }, 'SMS failed');
+        await Decision.updateOne({ _id: decision._id }, { $set: { smsStatus: 'failed', smsError: err.message } });
+      }
     }
   }
 

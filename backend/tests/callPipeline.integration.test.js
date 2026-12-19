@@ -59,10 +59,10 @@ test('the same call delivered twice does not create a second follow-up', opts, a
   assert.equal(await Call.countDocuments({ callId: 'c-dup-1' }), 1);
 });
 
-test('five concurrent deliveries of one call still produce one follow-up and one SMS', opts, async () => {
+test('ten concurrent deliveries of one call still produce one follow-up and one SMS', opts, async () => {
   const lead = await makeLead();
   const sms = fakeSms();
-  await Promise.allSettled(Array.from({ length: 5 }, () => run(lead, 'c-race-1', { analysis: analysis({ score: 45 }) }, sms)));
+  await Promise.allSettled(Array.from({ length: 10 }, () => run(lead, 'c-race-1', { analysis: analysis({ score: 45 }) }, sms)));
 
   assert.equal(sms.sent.length, 1, 'exactly one SMS');
   assert.equal(await Decision.countDocuments({ callId: 'c-race-1' }), 1);
