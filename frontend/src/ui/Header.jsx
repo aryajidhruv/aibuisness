@@ -132,3 +132,21 @@ export function AppBar({ crumb = '', status = '', onHome, onLogout, children }) 
     </header>
   )
 }
+
+const APP_NAV = [
+  { label: 'Dashboard', target: 'dashboard' },
+  { label: 'Workflow builder', target: 'workflow' },
+  { label: 'Auto-dialer', target: 'dialer' },
+  { label: 'Results', target: 'results' },
+]
+
+/** In-app page links for the AppBar; the current page is an inverted block. */
+export function AppNav({ current, navigate }) {
+  return (
+    <nav className="hidden md:flex gap-4" aria-label="App">
+      {APP_NAV.map((n) => (
+        <button key={n.label} type="button" onClick={() => navigate(n.target)}><MonoLabel block active={n.target === current}>{n.label}</MonoLabel></button>
+      ))}
+    </nav>
+  )
+}

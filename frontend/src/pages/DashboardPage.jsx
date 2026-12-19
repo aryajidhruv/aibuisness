@@ -1,16 +1,10 @@
 import { useState, useEffect } from 'react'
 import axios from 'axios'
-import { AppBar } from '../ui/Header'
+import { AppBar, AppNav } from '../ui/Header'
 import { Bracket, CountUp, MonoLabel, Pill, SplitText, UnderlineLink } from '../ui'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', target: 'dashboard' },
-  { label: 'Workflow builder', target: 'workflow' },
-  { label: 'Auto-dialer', target: 'dialer' },
-  { label: 'Results', target: 'results' },
-]
 
 /** Thin line through the given values (only drawn when there is real data). */
 function Sparkline({ values }) {
@@ -98,11 +92,7 @@ export default function DashboardPage({ navigate, campaign }) {
     <div style={{ background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh', fontFamily: 'var(--sans)' }}>
       <style>{'@keyframes ds-pulse{0%,100%{opacity:.5}50%{opacity:1}} .ds-row:hover{background:var(--text);color:var(--bg)} .ds-row:hover .ds-mono{color:var(--bg)}'}</style>
       <AppBar crumb="Dashboard" onHome={() => navigate('landing')} onLogout={handleLogout}>
-        <nav className="hidden md:flex gap-4" aria-label="App">
-          {NAV_ITEMS.map((n) => (
-            <button key={n.label} type="button" onClick={() => navigate(n.target)}><MonoLabel block active={n.target === 'dashboard'}>{n.label}</MonoLabel></button>
-          ))}
-        </nav>
+        <AppNav current="dashboard" navigate={navigate} />
       </AppBar>
 
       <main style={{ padding: '56px var(--m) 80px' }}>
