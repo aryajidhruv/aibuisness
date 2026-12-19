@@ -2,9 +2,24 @@
 //   placeCall(lead, { scriptTemplate, systemPrompt, language }) -> Promise<{ providerCallId }>
 // The finished call arrives later on the /vapi-webhook route.
 function createVapiCallProvider({ apiKey, assistantId, phoneNumberId, fetchImpl = fetch }) {
+  // The assistant's own model (provider, model name, settings). Overriding the prompt must not switch models.
+  let assistantModel;
+  async function getAssistantModel() {
+    if (assistantModel !== undefined) return assistantModel;
+    try {
+      const res = await fetchImpl(`https://api.vapi.ai/assistant/${assistantId}`, { signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${apiKey}` } });
+      const data = await res.json();
+      assistantModel = res.ok && data.model ? data.model : null;
+    } catch {
+      assistantModel = null;
+    }
+    return assistantModel;
+  }
+
   return {
     name: 'vapi',
     async placeCall(lead, { scriptTemplate, systemPrompt, language } = {}) {
+      const base = systemPrompt ? await getAssistantModel() : null;
       const firstMessage = scriptTemplate ? scriptTemplate.replace(/\{\{firstName\}\}/g, lead.name) : undefined;
 
       const res = await fetchImpl('https://api.vapi.ai/call', {
@@ -18,7 +33,7 @@ function createVapiCallProvider({ apiKey, assistantId, phoneNumberId, fetchImpl 
           assistantOverrides: {
             ...(firstMessage ? { firstMessage } : {}),
             ...(systemPrompt
-              ? { model: { provider: 'openai', model: 'gpt-4o-mini', messages: [{ role: 'system', content: systemPrompt }] } }
+              ? { model: { ...(base || { provider: 'openai', model: 'gpt-4o-mini' }), messages: [{ role: 'system', content: systemPrompt }] } }
               : {}),
             variableValues: { firstName: lead.name, language: language || 'Hindi' },
           },

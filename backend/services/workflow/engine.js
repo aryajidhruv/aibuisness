@@ -30,7 +30,7 @@ async function executeRun(runId, deps) {
   }
 
   const now = deps.now || (() => new Date());
-  const ctx = { userId: run.userId, runId: run._id, now, deps: { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), pollMs: 1000, ...deps } };
+  const ctx = { userId: run.userId, runId: run._id, script: run.graph?.script || {}, now, deps: { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), pollMs: 1000, ...deps } };
   const outputs = run.state?.outputs || {};
 
   await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'running', startedAt: run.startedAt || now() } });

@@ -2,6 +2,7 @@ const Lead = require('../../Models/lead');
 const Call = require('../../Models/call');
 const Campaign = require('../../Models/campaign');
 const { checkCallable } = require('../callEligibility');
+const { buildSystemPrompt } = require('../callPrompt');
 const { followUpDecision, retryDecision, baseDecision } = require('../rulesEngine');
 const { smsTemplates } = require('../smsTemplates');
 const { applyDecision } = require('../callPipeline');
@@ -95,7 +96,9 @@ const nodeRunners = {
 
     if (toDial.length > 0) {
       const campaign = await Campaign.create({
-        userId, scriptTemplate: config.firstMessage, systemPrompt: config.script, language: config.language,
+        userId, scriptTemplate: config.firstMessage || ctx.script?.opening || undefined,
+        // The workflow's script panel is the default; a script set on this node overrides it
+        systemPrompt: buildSystemPrompt(config.script || ctx.script?.pitch, { language: config.language }), language: config.language,
         scenario: config.scenario === 'auto' ? undefined : config.scenario, workflowRunId: runId,
       });
       await Lead.updateMany({ _id: { $in: toDial.map((l) => l._id) } }, { $set: { campaignId: campaign._id } });

@@ -4,6 +4,7 @@ import '@xyflow/react/dist/style.css'
 
 import CalliqNode from '../workflow/CalliqNode'
 import Palette from '../workflow/Palette'
+import ScriptPanel from '../workflow/ScriptPanel'
 import ConfigPanel from '../workflow/ConfigPanel'
 import RunPanel from '../workflow/RunPanel'
 import * as api from '../workflow/api'
@@ -40,6 +41,8 @@ export default function WorkflowPage({ navigate }) {
   const [nodeErrors, setNodeErrors] = useState({})
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [script, setScript] = useState({ opening: '', pitch: '' })
+  const [leftTab, setLeftTab] = useState('nodes')
   const [rf, setRf] = useState(null)
   const fileInput = useRef(null)
 
@@ -117,8 +120,9 @@ export default function WorkflowPage({ navigate }) {
   }
 
   // ---- load / save / import / export ----
-  const resetCanvas = (graph, newName, id) => {
+  const resetCanvas = (graph, newName, id, newScript) => {
     setNodes(graph.nodes); setEdges(graph.edges); setName(newName); setWorkflowId(id)
+    setScript({ opening: newScript?.opening || '', pitch: newScript?.pitch || '' })
     setSelectedId(null); setRun(null); setNodeErrors({}); setDirty(false)
   }
 
@@ -127,14 +131,14 @@ export default function WorkflowPage({ navigate }) {
     if (!id) return resetCanvas({ nodes: [], edges: [] }, 'My Campaign Workflow', null)
     try {
       const wf = await api.getWorkflow(id)
-      resetCanvas(fromStored(wf, catalogByType), wf.name, wf.id)
+      resetCanvas(fromStored(wf, catalogByType), wf.name, wf.id, wf.script)
     } catch (err) { say(api.messageOf(err), 'error') }
   }
 
   const save = async () => {
     setBusy(true)
     try {
-      const body = { name, ...toStored(nodes, edges) }
+      const body = { name, ...toStored(nodes, edges), script }
       const wf = workflowId ? await api.updateWorkflow(workflowId, body) : await api.createWorkflow(body)
       setWorkflowId(wf.id)
       setDirty(false)
@@ -156,14 +160,14 @@ export default function WorkflowPage({ navigate }) {
     } catch (err) { say(api.messageOf(err), 'error') }
   }
 
-  const exportJson = () => downloadJson(`${name.replace(/[^\w-]+/g, '_') || 'workflow'}.json`, { name, ...toStored(nodes, edges) })
+  const exportJson = () => downloadJson(`${name.replace(/[^\w-]+/g, '_') || 'workflow'}.json`, { name, ...toStored(nodes, edges), script })
   const importJson = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     try {
       const data = await readJsonFile(file)
-      resetCanvas(fromStored(data, catalogByType), data.name || file.name.replace(/\.json$/, ''), null)
+      resetCanvas(fromStored(data, catalogByType), data.name || file.name.replace(/\.json$/, ''), null, data.script)
       setDirty(true)
       say('Imported. Save to keep it.')
     } catch (err) { say(`Import failed: ${err.message}`, 'error') }
@@ -222,7 +226,21 @@ export default function WorkflowPage({ navigate }) {
       )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <Palette catalog={catalog} onAdd={(type) => addNode(type)} />
+        <div style={{ width: leftTab === 'script' ? 300 : 190, flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(6,8,15,0.85)', borderRight: '1px solid rgba(255,255,255,0.05)', transition: 'width 0.15s' }}>
+          <div role="tablist" style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+            {[['nodes', 'Nodes'], ['script', script.pitch.trim() ? 'Script ●' : 'Script']].map(([id, text]) => (
+              <button key={id} role="tab" aria-selected={leftTab === id} onClick={() => setLeftTab(id)}
+                style={{ flex: 1, background: 'none', border: 'none', borderBottom: `2px solid ${leftTab === id ? '#3b82f6' : 'transparent'}`, color: leftTab === id ? '#f8fafc' : '#64748b', fontSize: 12, fontWeight: 600, padding: '10px 0', cursor: 'pointer' }}>
+                {text}
+              </button>
+            ))}
+          </div>
+          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+            {leftTab === 'nodes'
+              ? <Palette catalog={catalog} onAdd={(type) => addNode(type)} embedded />
+              : <ScriptPanel script={script} onChange={(s) => { setScript(s); setDirty(true) }} />}
+          </div>
+        </div>
 
         <div style={{ flex: 1, position: 'relative' }}>
           <RunPanel run={run} onClose={() => !running && setRun(null)} />

@@ -187,6 +187,32 @@ test('Interested filter: score >= minimum goes to follow-up, the rest never do',
   assert.equal((await Lead.findById(L.mid._id)).status, 'not_interested');
 });
 
+test('the workflow script reaches the call: opening line + pitch become the campaign prompt, node script overrides', opts, async () => {
+  const uploadId = `up-${Date.now()}-s`;
+  await makeLeads(['hot'], uploadId);
+  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call')], edges: [edge('up', 'call')], script: { opening: 'Hello {{firstName}}, AI assistant here.', pitch: 'We sell solar panels, 20% off.' } };
+  const run = await createRun(graph);
+  await WorkflowRun.updateOne({ _id: run._id }, { $set: { 'graph.script': graph.script } });
+  const done = await executeRun(run._id, makeDeps(fakeDial(kindOf)));
+  assert.equal(done.status, 'completed', done.error);
+  const c = await Campaign.findOne({ workflowRunId: run._id });
+  assert.equal(c.scriptTemplate, 'Hello {{firstName}}, AI assistant here.');
+  assert.match(c.systemPrompt, /We sell solar panels, 20% off\./);
+  assert.match(c.systemPrompt, /AI assistant/);
+
+  // a script typed on the node itself wins over the workflow script
+  const uploadId2 = `up-${Date.now()}-s2`;
+  await makeLeads(['hot'], uploadId2);
+  const g2 = { nodes: [node('up', 'upload_list', { uploadId: uploadId2 }), node('call', 'voice_call', { script: 'Node level pitch', firstMessage: 'Node opening' })], edges: [edge('up', 'call')] };
+  const run2 = await createRun(g2);
+  await WorkflowRun.updateOne({ _id: run2._id }, { $set: { 'graph.script': graph.script } });
+  await executeRun(run2._id, makeDeps(fakeDial(kindOf)));
+  const c2 = await Campaign.findOne({ workflowRunId: run2._id });
+  assert.equal(c2.scriptTemplate, 'Node opening');
+  assert.match(c2.systemPrompt, /Node level pitch/);
+  assert.doesNotMatch(c2.systemPrompt, /solar/);
+});
+
 test('after 3 attempts a lead that never answers becomes unreachable', opts, async () => {
   const uploadId = `up-${Date.now()}-d`;
   const L = await makeLeads(['none'], uploadId);

@@ -156,3 +156,39 @@ describe('loading', () => {
     expect(screen.getByText('high ≥70 · mid ≥40')).toBeTruthy() // the node shows its saved settings
   })
 })
+
+describe('call script', () => {
+  const openScriptTab = () => fireEvent.click(screen.getByRole('tab', { name: /Script/ }))
+
+  it('is written in the Script tab, sent when saving, and the tab shows a dot once it has content', async () => {
+    api.createWorkflow.mockResolvedValue({ id: 'w1' })
+    await mount()
+    openScriptTab()
+    fireEvent.change(screen.getByLabelText('Opening line'), { target: { value: 'Hi {{firstName}}, AI assistant here.' } })
+    fireEvent.change(screen.getByLabelText('Script / pitch'), { target: { value: 'We sell solar panels. 20% off.' } })
+    expect(screen.getByRole('tab', { name: /Script ●/ })).toBeTruthy()
+    expect(screen.getByText('30/6000')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Save/ }))
+    await waitFor(() => expect(api.createWorkflow).toHaveBeenCalled())
+    expect(api.createWorkflow.mock.calls[0][0].script).toEqual({ opening: 'Hi {{firstName}}, AI assistant here.', pitch: 'We sell solar panels. 20% off.' })
+  })
+
+  it('is restored when a saved workflow is opened', async () => {
+    api.listWorkflows.mockResolvedValue([{ id: 'w9', name: 'Solar campaign', nodeCount: 0 }])
+    api.getWorkflow.mockResolvedValue({ id: 'w9', name: 'Solar campaign', nodes: [], edges: [], script: { opening: 'Hello!', pitch: 'Roof panels, free visit.' } })
+    await mount()
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'w9' } })
+    await waitFor(() => expect(api.getWorkflow).toHaveBeenCalledWith('w9'))
+    openScriptTab()
+    expect((await screen.findByLabelText('Script / pitch')).value).toBe('Roof panels, free visit.')
+    expect(screen.getByLabelText('Opening line').value).toBe('Hello!')
+  })
+
+  it('offers an example when empty', async () => {
+    await mount()
+    openScriptTab()
+    fireEvent.click(screen.getByText('Insert an example'))
+    expect(screen.getByLabelText('Script / pitch').value).toMatch(/SolarMax/)
+  })
+})
