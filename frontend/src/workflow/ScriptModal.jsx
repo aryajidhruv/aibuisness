@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react'
 import * as api from './api'
 import { previewPieces } from './script'
 
-const field = { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#e2e8f0', fontSize: 13, padding: '8px 10px', outline: 'none', fontFamily: 'inherit' }
+const field = { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--rule)', borderRadius: 0, color: 'var(--text)', fontSize: 13, padding: '8px 10px', outline: 'none', fontFamily: 'inherit' }
 const bad = { border: '1px solid rgba(239,68,68,0.7)' }
-const labelStyle = { display: 'block', fontSize: 11, fontWeight: 600, color: '#94a3b8', margin: '10px 0 5px' }
-const smallBtn = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', borderRadius: 6, fontSize: 11, padding: '4px 9px', cursor: 'pointer' }
+const labelStyle = { display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--ghost)', margin: '10px 0 5px' }
+const smallBtn = { background: 'rgba(255,255,255,0.05)', border: '1px solid var(--rule)', color: 'var(--ghost)', borderRadius: 0, fontSize: 11, padding: '4px 9px', cursor: 'pointer' }
 
 function Section({ n, title, hint, children }) {
   return (
-    <section style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '14px 0 6px' }}>
-      <h3 style={{ margin: 0, fontSize: 13, color: '#f1f5f9' }}><span style={{ color: '#60a5fa' }}>{n}.</span> {title}</h3>
-      {hint && <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>{hint}</div>}
+    <section id={`script-sec-${n}`} style={{ borderTop: '1px solid var(--mute)', padding: '14px 0 6px' }}>
+      <h3 style={{ margin: 0, fontSize: 13, color: 'var(--text)' }}><span style={{ color: 'var(--text)' }}>{n}.</span> {title}</h3>
+      {hint && <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 3 }}>{hint}</div>}
       {children}
     </section>
   )
@@ -68,16 +68,24 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Call script" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div style={{ background: '#0b1020', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, width: 'min(1100px, 100%)', height: 'min(88vh, 900px)', display: 'flex', flexDirection: 'column', color: '#e2e8f0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--rule)', borderRadius: 0, width: 'min(1100px, 100%)', height: 'min(88vh, 900px)', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderBottom: '1px solid var(--mute)' }}>
           <div style={{ fontWeight: 800, fontSize: 16 }}>Call script</div>
-          <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 999, background: validation?.ready ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', color: validation?.ready ? '#34d399' : '#fca5a5' }}>
+          <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 0, background: validation?.ready ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', color: validation?.ready ? '#34d399' : '#fca5a5' }}>
             {validation?.ready ? 'Ready to run' : `${errors.length} thing${errors.length === 1 ? '' : 's'} to fix`}
           </span>
           <button onClick={onClose} style={{ ...smallBtn, marginLeft: 'auto', fontSize: 13, padding: '6px 14px' }}>Done</button>
         </div>
 
         <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+          {/* ---- section index ---- */}
+          <nav aria-label="Script sections" style={{ width: 150, padding: '14px 16px', borderRight: '1px solid var(--mute)', display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
+            {['Business', 'Opening', 'Pitch', 'Questions', 'Objections', 'Closing line', 'Rules'].map((name, i) => (
+              <button key={name} type="button" className="wf-pal" onClick={() => document.getElementById(`script-sec-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                style={{ border: 0, textAlign: 'left', padding: '5px 6px', background: 'transparent', cursor: 'pointer', color: 'var(--ghost)' }}>{`0${i + 1} ${name}`}</button>
+            ))}
+          </nav>
+
           {/* ---- editor ---- */}
           <div style={{ flex: 1.3, overflowY: 'auto', padding: '4px 20px 24px', minWidth: 0 }}>
             <Section n={1} title="Business info" hint="Tell the AI who it is and what it is calling about.">
@@ -112,7 +120,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
                   style={{ ...smallBtn, background: canGenerate ? 'rgba(139,92,246,0.18)' : undefined, color: canGenerate ? '#c4b5fd' : '#475569', borderColor: 'rgba(139,92,246,0.4)', padding: '7px 14px', fontSize: 12, cursor: canGenerate && !generating ? 'pointer' : 'not-allowed' }}>
                   {generating ? '⏳ Drafting…' : '✨ Generate with AI'}
                 </button>
-                <span style={{ fontSize: 10, color: '#64748b' }}>Only the business info above is sent. You can edit everything afterwards.</span>
+                <span style={{ fontSize: 10, color: 'var(--ghost)' }}>Only the business info above is sent. You can edit everything afterwards.</span>
               </div>
               {genError && <div role="alert" style={{ color: '#fca5a5', fontSize: 12, marginTop: 8 }}>Could not draft the script: {genError}</div>}
             </Section>
@@ -124,7 +132,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
               <label style={labelStyle} htmlFor="s-ai">AI disclosure (required)</label>
               <input id="s-ai" style={style('opening.aiDisclosure')} value={script.opening.aiDisclosure} onChange={(e) => setIn('opening', { aiDisclosure: e.target.value })} />
               <FieldError path="opening.aiDisclosure" />
-              <div style={{ fontSize: 10, color: '#64748b', marginTop: 4 }}>Placeholders: {'{{name}} {{company}} {{agentName}}'}. Anything else is flagged.</div>
+              <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 4 }}>Placeholders: {'{{name}} {{company}} {{agentName}}'}. Anything else is flagged.</div>
             </Section>
 
             <Section n={3} title="Main pitch / purpose of the call">
@@ -135,7 +143,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
             <Section n={4} title="Questions to ask" hint="In this order. The answers tell the AI whether the customer is interested.">
               {script.questions.map((q, i) => (
                 <div key={i} style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'flex-start' }}>
-                  <span style={{ color: '#64748b', fontSize: 12, paddingTop: 9, width: 18 }}>{i + 1}.</span>
+                  <span style={{ color: 'var(--ghost)', fontSize: 12, paddingTop: 9, width: 18 }}>{i + 1}.</span>
                   <div style={{ flex: 1 }}>
                     <input aria-label={`Question ${i + 1}`} style={style(`questions.${i}`)} value={q} onChange={(e) => setQuestion(i, e.target.value)} />
                     <FieldError path={`questions.${i}`} />
@@ -156,7 +164,7 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
                     <input aria-label={`Objection ${i + 1}`} style={style(`objections.${i}.objection`)} placeholder='e.g. "too expensive"' value={o.objection} onChange={(e) => setObjection(i, { objection: e.target.value })} />
                     <FieldError path={`objections.${i}.objection`} />
                   </div>
-                  <span style={{ color: '#64748b', paddingTop: 8 }}>→</span>
+                  <span style={{ color: 'var(--ghost)', paddingTop: 8 }}>→</span>
                   <div style={{ flex: 2 }}>
                     <input aria-label={`Response ${i + 1}`} style={style(`objections.${i}.response`)} placeholder="Response" value={o.response} onChange={(e) => setObjection(i, { response: e.target.value })} />
                     <FieldError path={`objections.${i}.response`} />
@@ -178,8 +186,8 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
             </Section>
 
             <Section n={7} title="Rules">
-              <label style={{ display: 'flex', gap: 8, fontSize: 12, color: '#94a3b8', marginTop: 8 }}><input type="checkbox" checked disabled /> Never be pushy (always on)</label>
-              <label style={{ display: 'flex', gap: 8, fontSize: 12, color: '#94a3b8', marginTop: 6 }}><input type="checkbox" checked disabled /> Stop immediately if the customer says "don't call me" (always on)</label>
+              <label style={{ display: 'flex', gap: 8, fontSize: 12, color: 'var(--ghost)', marginTop: 8 }}><input type="checkbox" checked disabled /> Never be pushy (always on)</label>
+              <label style={{ display: 'flex', gap: 8, fontSize: 12, color: 'var(--ghost)', marginTop: 6 }}><input type="checkbox" checked disabled /> Stop immediately if the customer says "don't call me" (always on)</label>
               <label style={labelStyle} htmlFor="s-max">Maximum call length (minutes)</label>
               <input id="s-max" type="number" min={1} max={30} style={{ ...field, width: 100 }} value={script.rules.maxCallMinutes}
                 onChange={(e) => setIn('rules', { maxCallMinutes: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })} />
@@ -190,26 +198,26 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
           </div>
 
           {/* ---- preview ---- */}
-          <aside style={{ flex: 1, borderLeft: '1px solid rgba(255,255,255,0.08)', overflowY: 'auto', padding: '14px 18px 24px', background: 'rgba(255,255,255,0.015)', minWidth: 0 }}>
-            <div style={{ fontSize: 10, color: '#475569', fontWeight: 700, letterSpacing: '0.1em' }}>LIVE PREVIEW</div>
+          <aside style={{ flex: 1, borderLeft: '1px solid var(--mute)', overflowY: 'auto', padding: '14px 18px 24px', background: 'rgba(255,255,255,0.015)', minWidth: 0 }}>
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em' }}>LIVE PREVIEW</div>
             <label style={labelStyle} htmlFor="s-sample">Sample lead name</label>
             <input id="s-sample" style={{ ...field, width: 180 }} value={leadName} onChange={(e) => setLeadName(e.target.value)} />
 
-            <div data-testid="preview" style={{ marginTop: 14, fontSize: 13, lineHeight: 1.6, color: '#cbd5e1' }}>
-              <div style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700 }}>AI SAYS FIRST</div>
+            <div data-testid="preview" style={{ marginTop: 14, fontSize: 13, lineHeight: 1.6, color: 'var(--text)' }}>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 700 }}>AI SAYS FIRST</div>
               <div><Preview text={`${script.opening.greeting} ${script.opening.aiDisclosure}`} /></div>
-              <div style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700, marginTop: 10 }}>PITCH</div>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 700, marginTop: 10 }}>PITCH</div>
               <div><Preview text={script.pitch} /></div>
-              <div style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700, marginTop: 10 }}>QUESTIONS</div>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 700, marginTop: 10 }}>QUESTIONS</div>
               <ol style={{ margin: '4px 0 0 18px', padding: 0 }}>{script.questions.filter((q) => q.trim()).map((q, i) => <li key={i}><Preview text={q} /></li>)}</ol>
-              <div style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700, marginTop: 10 }}>CLOSINGS</div>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 700, marginTop: 10 }}>CLOSINGS</div>
               <div>✅ <Preview text={script.closing.interested} /></div>
               <div>👋 <Preview text={script.closing.notInterested} /></div>
             </div>
 
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 18, paddingTop: 14 }}>
-              <div style={{ fontSize: 10, color: '#475569', fontWeight: 700, letterSpacing: '0.1em' }}>TEST WITH MOCK CALL</div>
-              <div style={{ fontSize: 11, color: '#64748b', margin: '4px 0 8px' }}>Walks through your script with a pretend customer. Free: no AI and no real call.</div>
+            <div style={{ borderTop: '1px solid var(--mute)', marginTop: 18, paddingTop: 14 }}>
+              <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em' }}>TEST WITH MOCK CALL</div>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', margin: '4px 0 8px' }}>Walks through your script with a pretend customer. Free: no AI and no real call.</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <select aria-label="Customer type" style={{ ...field, flex: 1 }} value={persona} onChange={(e) => setPersona(e.target.value)}>
                   <option value="interested">Interested customer</option>
@@ -222,8 +230,8 @@ export default function ScriptModal({ script, onChange, validation, onClose }) {
               {transcript && (
                 <div data-testid="mock-transcript" style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {transcript.map((t, i) => (
-                    <div key={i} style={{ alignSelf: t.speaker === 'AI' ? 'flex-start' : 'flex-end', maxWidth: '90%', background: t.speaker === 'AI' ? 'rgba(59,130,246,0.14)' : 'rgba(255,255,255,0.07)', borderRadius: 10, padding: '6px 10px', fontSize: 12 }}>
-                      <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>{t.speaker.toUpperCase()}</div>{t.text}
+                    <div key={i} style={{ alignSelf: t.speaker === 'AI' ? 'flex-start' : 'flex-end', maxWidth: '90%', background: t.speaker === 'AI' ? 'var(--mute)' : 'var(--mute)', borderRadius: 0, padding: '6px 10px', fontSize: 12 }}>
+                      <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700 }}>{t.speaker.toUpperCase()}</div>{t.text}
                     </div>
                   ))}
                 </div>

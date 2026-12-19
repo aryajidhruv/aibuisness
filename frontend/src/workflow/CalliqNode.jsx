@@ -1,41 +1,51 @@
 import { Handle, Position } from '@xyflow/react'
-import { CATEGORY_STYLE, HANDLE_COLOR, HANDLE_LABEL, ICONS } from './presentation'
+import { CATEGORY_STYLE, HANDLE_LABEL, ICONS } from './presentation'
 
-const RUN_COLOR = { running: '#f59e0b', completed: '#10b981', failed: '#ef4444', skipped: '#475569' }
+const RUN_GLYPH = { running: '…', completed: '✓', failed: '✕', skipped: '–' }
 
-// One renderer for every node type: look and handles come from the catalog, not from per-type components
+// One renderer for every node type: look and handles come from the catalog, not from per-type components.
+// Hairline rectangle, mono header, corner ticks, square handles.
 export default function CalliqNode({ data, selected }) {
   const style = CATEGORY_STYLE[data.category] || CATEGORY_STYLE.action
-  const border = selected ? '#f59e0b' : data.error ? '#ef4444' : RUN_COLOR[data.runStatus] || style.color
+  const live = data.runStatus === 'running' || data.runStatus === 'completed'
+  const border = selected ? 'var(--text)' : data.error ? '#ff6b5e' : live ? 'var(--accent)' : 'var(--rule)'
   const outputs = data.outputs
+  const tick = { position: 'absolute', width: 7, height: 7, borderColor: border, borderStyle: 'solid', borderWidth: 0 }
 
   return (
-    <div style={{
-      background: '#0f1622', border: `2px solid ${border}`, borderRadius: '10px', minWidth: '200px',
-      boxShadow: data.runStatus === 'running' ? `0 0 0 3px ${RUN_COLOR.running}33` : '0 10px 25px -5px rgba(0,0,0,0.7)',
-      cursor: 'pointer', position: 'relative', opacity: data.runStatus === 'skipped' ? 0.55 : 1,
+    <div className={data.runStatus === 'running' ? 'wf-node-running' : ''} style={{
+      background: 'var(--bg)', border: `1px solid ${border}`, borderRadius: 0, minWidth: 200, color: 'var(--text)',
+      cursor: 'pointer', position: 'relative', opacity: data.runStatus === 'skipped' ? 0.5 : 1, transition: 'border-color .4s var(--expo)',
     }}>
-      {data.hasInput && <Handle type="target" position={Position.Left} style={{ background: style.color, width: 10, height: 10, left: -6 }} />}
+      <i style={{ ...tick, top: -4, left: -4, borderTopWidth: 1, borderLeftWidth: 1 }} />
+      <i style={{ ...tick, top: -4, right: -4, borderTopWidth: 1, borderRightWidth: 1 }} />
+      <i style={{ ...tick, bottom: -4, left: -4, borderBottomWidth: 1, borderLeftWidth: 1 }} />
+      <i style={{ ...tick, bottom: -4, right: -4, borderBottomWidth: 1, borderRightWidth: 1 }} />
 
-      <div style={{ background: style.tint, padding: '6px 12px', borderRadius: '8px 8px 0 0', display: 'flex', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 10, color: style.text, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1 }}>{style.tag}</span>
-        {data.runStatus && <span style={{ fontSize: 10, color: RUN_COLOR[data.runStatus] }}>{data.runStatus === 'running' ? '⏳' : data.runStatus === 'completed' ? '✓' : data.runStatus === 'failed' ? '✕' : '–'}</span>}
+      {data.hasInput && <Handle type="target" position={Position.Left} style={{ background: 'var(--text)', left: -5 }} />}
+
+      <div className="ds-mono" style={{ padding: '6px 12px', borderBottom: '1px solid var(--mute)', display: 'flex', justifyContent: 'space-between' }}>
+        <span>{style.tag.replace(/^\S+\s/, '')}</span>
+        {data.runStatus && (
+          <span data-testid="node-run">
+            {data.runCount != null ? `${data.runCount} in · ` : ''}{RUN_GLYPH[data.runStatus] || ''}
+          </span>
+        )}
       </div>
 
       <div style={{ padding: '10px 12px', minHeight: outputs.length > 1 ? outputs.length * 22 : 0 }}>
-        <div style={{ fontWeight: 'bold', fontSize: 14, color: '#fff', marginBottom: 4 }}>{ICONS[data.nodeType] || '⚙️'} {data.label}</div>
-        <div style={{ fontSize: 11, color: data.error ? '#f87171' : '#64748b', maxWidth: 170 }}>{data.error || data.subtitle || 'Click to configure'}</div>
+        <div style={{ fontWeight: 500, fontSize: 14, letterSpacing: '-.01em', marginBottom: 4 }}>{ICONS[data.nodeType] || '⚙️'} {data.label}</div>
+        <div style={{ fontSize: 11, color: data.error ? '#ff6b5e' : 'var(--ghost)', maxWidth: 170 }}>{data.error || data.subtitle || 'Click to configure'}</div>
       </div>
 
       {outputs.map((handle, i) => {
         const top = outputs.length === 1 ? '50%' : `${((i + 1) / (outputs.length + 1)) * 100}%`
-        const color = HANDLE_COLOR[handle] || style.color
         return (
           <div key={handle}>
             {outputs.length > 1 && (
-              <span style={{ position: 'absolute', right: 14, top, transform: 'translateY(-50%)', fontSize: 9, fontWeight: 'bold', color }}>{HANDLE_LABEL[handle] ?? handle}</span>
+              <span className="ds-mono" style={{ position: 'absolute', right: 12, top, transform: 'translateY(-50%)', fontSize: 9 }}>{HANDLE_LABEL[handle] ?? handle}</span>
             )}
-            <Handle id={handle} type="source" position={Position.Right} style={{ background: color, width: 10, height: 10, right: -6, top }} />
+            <Handle id={handle} type="source" position={Position.Right} style={{ background: 'var(--text)', right: -5, top }} />
           </div>
         )
       })}

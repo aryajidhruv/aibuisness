@@ -1,3 +1,4 @@
+import '../workflow/workflow.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlow, MiniMap, Controls, Background, useNodesState, useEdgesState, addEdge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -12,7 +13,7 @@ import * as api from '../workflow/api'
 import { EDGE_STYLE, downloadJson, fromStored, makeNode, readJsonFile, toStored } from '../workflow/graph'
 
 const nodeTypes = { calliq: CalliqNode }
-const btn = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', padding: '6px 14px', borderRadius: 8, cursor: 'pointer', fontSize: 12 }
+const btn = { background: 'rgba(255,255,255,0.05)', border: '1px solid var(--rule)', color: 'var(--ghost)', padding: '6px 14px', borderRadius: 0, cursor: 'pointer', fontSize: 12 }
 const snippet = (s, n = 28) => (s ? (s.length > n ? `${s.slice(0, n)}…` : s) : null)
 
 // Short description of a node's settings, shown under its title on the canvas
@@ -80,10 +81,14 @@ export default function WorkflowPage({ navigate }) {
 
   // ---- what each node shows: settings summary, validation error, live run state ----
   const stepStatus = useMemo(() => Object.fromEntries((run?.steps || []).map((s) => [s.nodeId, s.status])), [run])
+  const stepCount = useMemo(() => Object.fromEntries((run?.steps || []).map((s) => [s.nodeId, s.input?.count])), [run])
   const displayNodes = useMemo(() => nodes.map((n) => ({
     ...n,
-    data: { ...n.data, subtitle: subtitleFor(n.data), error: nodeErrors[n.id], runStatus: run ? stepStatus[n.id] === 'pending' ? undefined : stepStatus[n.id] : undefined },
-  })), [nodes, nodeErrors, stepStatus, run])
+    data: { ...n.data, subtitle: subtitleFor(n.data), error: nodeErrors[n.id], runStatus: run ? stepStatus[n.id] === 'pending' ? undefined : stepStatus[n.id] : undefined, runCount: run ? stepCount[n.id] : undefined },
+  })), [nodes, nodeErrors, stepStatus, stepCount, run])
+
+  // An edge turns accent once the step it leaves has finished
+  const displayEdges = useMemo(() => edges.map((e) => (stepStatus[e.source] === 'completed' ? { ...e, className: 'wf-live' } : e)), [edges, stepStatus])
 
   const selected = nodes.find((n) => n.id === selectedId)
 
@@ -211,24 +216,24 @@ export default function WorkflowPage({ navigate }) {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#090d16', color: '#f8fafc', fontFamily: 'Inter, sans-serif', overflow: 'hidden', flexDirection: 'column' }}>
+    <div className="wf-root" style={{ display: 'flex', height: '100vh', backgroundColor: 'var(--bg)', color: 'var(--text)', fontFamily: 'Inter, sans-serif', overflow: 'hidden', flexDirection: 'column' }}>
       {/* ---- toolbar ---- */}
-      <div style={{ height: 56, background: 'rgba(6,8,15,0.85)', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12, flexShrink: 0 }}>
-        <button onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 18 }}>←</button>
-        <span style={{ fontWeight: 900, fontSize: 15 }}>Call<span style={{ color: '#60a5fa' }}>IQ</span></span>
+      <div style={{ height: 56, background: 'var(--bg)', borderBottom: '1px solid var(--mute)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12, flexShrink: 0 }}>
+        <button onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer', fontSize: 18 }}>←</button>
+        <span style={{ fontWeight: 900, fontSize: 15 }}>CallIQ</span>
         <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)' }} />
 
         <select value={workflowId || ''} onChange={(e) => openWorkflow(e.target.value)} style={{ ...btn, maxWidth: 170 }}>
           <option value="">＋ New workflow</option>
           {workflows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
-        <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} style={{ background: 'none', border: 'none', color: '#f8fafc', fontSize: 14, fontWeight: 600, outline: 'none', width: 220 }} />
+        <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} style={{ background: 'none', border: 'none', color: 'var(--text)', fontSize: 14, fontWeight: 600, outline: 'none', width: 220 }} />
         {dirty && <span style={{ fontSize: 10, color: '#fbbf24' }}>● unsaved</span>}
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <input ref={fileInput} type="file" accept="application/json,.json" onChange={importJson} style={{ display: 'none' }} />
           <span data-testid="script-chip" title={scriptCheck?.ready ? 'The script is complete' : (scriptCheck?.errors?.[0]?.message || 'Checking the script…')}
-            style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: scriptCheck?.ready ? 'rgba(16,185,129,0.15)' : scriptCheck ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.06)', color: scriptCheck?.ready ? '#34d399' : scriptCheck ? '#fca5a5' : '#94a3b8' }}>
+            style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 0, background: scriptCheck?.ready ? 'var(--accent)' : 'transparent', color: scriptCheck?.ready ? '#fff' : scriptCheck ? '#ff6b5e' : 'var(--ghost)', boxShadow: scriptCheck?.ready ? 'none' : `inset 0 0 0 1px ${scriptCheck ? '#ff6b5e' : 'var(--rule)'}`, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
             {scriptCheck?.ready ? 'Script: Ready' : scriptCheck ? 'Script: Missing' : 'Script: …'}
           </span>
           <button style={{ ...btn, color: '#c4b5fd', borderColor: 'rgba(139,92,246,0.4)' }} onClick={() => setScriptOpen(true)}>{scriptCheck?.ready ? '📝 Edit Script' : '📝 Add Script'}</button>
@@ -236,16 +241,15 @@ export default function WorkflowPage({ navigate }) {
           <button style={btn} onClick={exportJson} disabled={nodes.length === 0} title="Download this workflow as JSON">↓ Download</button>
           {workflowId && <button style={btn} onClick={remove}>🗑</button>}
           <button style={btn} onClick={save} disabled={busy}>💾 Save</button>
-          <button onClick={runWorkflow} disabled={running || busy || !scriptCheck?.ready}
-            title={scriptCheck?.ready ? 'Run the workflow' : `Add a valid script first: ${scriptCheck?.errors?.[0]?.message || 'checking the script…'}`}
-            style={{ background: running || !scriptCheck?.ready ? 'rgba(255,255,255,0.05)' : '#fff', border: 'none', color: running || !scriptCheck?.ready ? '#64748b' : '#000', padding: '7px 18px', borderRadius: 8, cursor: running || !scriptCheck?.ready ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 700 }}>
+          <button onClick={runWorkflow} disabled={running || busy || !scriptCheck?.ready} className="ds-pill" style={{ padding: '9px 22px' }}
+            title={scriptCheck?.ready ? 'Run the workflow' : `Add a valid script first: ${scriptCheck?.errors?.[0]?.message || 'checking the script…'}`}>
             {running ? '⏳ Running…' : '▶ Run'}
           </button>
         </div>
       </div>
 
       {notice && (
-        <div style={{ background: notice.kind === 'error' ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)', color: notice.kind === 'error' ? '#fca5a5' : '#93c5fd', fontSize: 12, padding: '6px 16px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>{notice.text}</div>
+        <div style={{ background: notice.kind === 'error' ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)', color: notice.kind === 'error' ? '#fca5a5' : '#93c5fd', fontSize: 12, padding: '6px 16px', borderBottom: '1px solid var(--mute)' }}>{notice.text}</div>
       )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -254,29 +258,29 @@ export default function WorkflowPage({ navigate }) {
         <div style={{ flex: 1, position: 'relative' }}>
           <RunPanel run={run} onClose={() => !running && setRun(null)} />
           {nodes.length === 0 && (
-            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', color: '#334155', zIndex: 5, pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', color: 'var(--ghost)', zIndex: 5, pointerEvents: 'none' }}>
               <div style={{ fontSize: 40, marginBottom: 12 }}>⚡</div>
-              <div style={{ fontSize: 16, fontWeight: 'bold', color: '#475569' }}>Drag nodes from the left panel</div>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: 'var(--ghost)' }}>Drag nodes from the left panel</div>
               <div style={{ fontSize: 12, marginTop: 6 }}>Start with "Upload List", then add a Voice Call</div>
             </div>
           )}
           <ReactFlow
-            nodes={displayNodes} edges={edges} nodeTypes={nodeTypes}
+            nodes={displayNodes} edges={displayEdges} nodeTypes={nodeTypes}
             onNodesChange={handleNodesChange} onEdgesChange={handleEdgesChange} onConnect={onConnect}
             onInit={setRf} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}
             onNodeClick={(_, n) => setSelectedId(n.id)} onPaneClick={() => setSelectedId(null)}
             deleteKeyCode={['Backspace', 'Delete']} fitView
           >
-            <Controls style={{ background: '#1e293b', border: '1px solid #334155' }} showInteractive={false} />
-            <MiniMap style={{ background: '#0f1622', border: '1px solid #1e293b' }} nodeColor={() => '#1e293b'} maskColor="rgba(0,0,0,0.5)" />
-            <Background color="#1e293b" gap={20} size={1} />
+            <Controls style={{ background: 'var(--bg)', border: '1px solid #334155' }} showInteractive={false} />
+            <MiniMap style={{ background: 'var(--bg)', border: '1px solid #1e293b' }} nodeColor={() => '#1e293b'} maskColor="rgba(0,0,0,0.5)" />
+            <Background color="var(--rule)" gap={24} size={1} />
           </ReactFlow>
         </div>
 
         {selected ? (
           <ConfigPanel key={selected.id} node={selected} def={catalogByType[selected.data.nodeType]} onApply={applyConfig} onClose={() => setSelectedId(null)} onDelete={deleteNode} />
         ) : (
-          <div style={{ width: 290, background: 'rgba(6,8,15,0.85)', borderLeft: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#334155', fontSize: 13, textAlign: 'center', padding: 20 }}>
+          <div style={{ width: 290, background: 'var(--bg)', borderLeft: '1px solid var(--mute)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ghost)', fontSize: 13, textAlign: 'center', padding: 20 }}>
             Click a node on the canvas to configure it
           </div>
         )}

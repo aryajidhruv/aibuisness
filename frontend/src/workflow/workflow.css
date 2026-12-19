@@ -1,0 +1,37 @@
+/* Builder skin: editorial mono UI on top of the existing inline layout. Scoped to .wf-root. */
+.wf-root { background: var(--bg); color: var(--text); }
+.wf-root button:not(.ds-pill):not(.react-flow__controls-button), .wf-root label, .wf-root select, .wf-root h3 {
+  font-family: var(--mono) !important; font-size: 11px !important; letter-spacing: .04em; text-transform: uppercase; border-radius: 0 !important;
+}
+.wf-root button:not(.ds-pill):not(.react-flow__controls-button) { background: transparent; border: 1px solid var(--rule) !important; color: var(--text) !important; transition: background-color .25s var(--quart), color .25s var(--quart); }
+.wf-root button:not(.ds-pill):not(.react-flow__controls-button):hover:not(:disabled) { background: var(--text) !important; color: var(--bg) !important; }
+.wf-root button:disabled { opacity: .35; cursor: not-allowed !important; }
+.wf-root input:not([type='checkbox']):not([type='file']), .wf-root textarea, .wf-root select {
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--rule) !important; border-radius: 0 !important;
+  color: var(--text) !important; font-family: var(--sans) !important; text-transform: none; letter-spacing: 0; outline: none;
+}
+.wf-root input:focus, .wf-root textarea:focus, .wf-root select:focus { border-bottom-color: var(--accent) !important; }
+.wf-root option { background: var(--bg); color: var(--text); }
+
+/* canvas */
+.wf-root .react-flow { background: var(--bg); }
+.wf-root .react-flow__background { opacity: .45; }
+.wf-root .react-flow__edge-path { stroke: var(--rule); stroke-width: 1; transition: stroke .5s var(--expo); }
+.wf-root .react-flow__edge.wf-live .react-flow__edge-path { stroke: var(--accent); stroke-width: 1.5; }
+.wf-root .react-flow__handle { border-radius: 0 !important; width: 8px !important; height: 8px !important; border: 1px solid var(--bg); }
+.wf-root .react-flow__controls { box-shadow: none; border: 1px solid var(--rule); }
+.wf-root .react-flow__controls-button { background: var(--bg) !important; border: 0 !important; border-bottom: 1px solid var(--mute) !important; color: var(--text) !important; border-radius: 0 !important; fill: currentColor; }
+.wf-root .react-flow__controls-button svg { fill: currentColor; }
+.wf-root .react-flow__minimap { background: var(--bg) !important; border: 1px solid var(--rule); border-radius: 0; }
+
+/* nodes pulse while running */
+@keyframes wf-pulse { 0%, 100% { outline-color: transparent; } 50% { outline-color: var(--accent); } }
+.wf-node-running { outline: 1px solid transparent; outline-offset: 3px; animation: wf-pulse 1.2s var(--quart) infinite; }
+
+/* palette rows and the right-hand drawer */
+.wf-pal { transition: background-color .2s var(--quart), color .2s var(--quart); }
+.wf-pal { font-family: var(--mono) !important; text-transform: uppercase; letter-spacing: .04em; }
+.wf-pal[draggable='true']:hover { background: var(--text) !important; color: var(--bg) !important; }
+@keyframes wf-drawer { from { transform: translateX(100%); } to { transform: none; } }
+.wf-drawer { animation: wf-drawer .7s var(--expo); }
+@media (prefers-reduced-motion: reduce) { .wf-drawer, .wf-node-running { animation: none; } }
