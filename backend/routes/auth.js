@@ -1,5 +1,6 @@
 // Zaruri packages ko import kar rahe hain
 const express = require('express');
+const { z } = require('zod');
 const passport = require('passport');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
@@ -8,6 +9,17 @@ const User = require('../Models/user');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
+
+const registerBody = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100),
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(254),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+});
+const loginBody = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(254),
+  password: z.string().min(1, 'Password is required').max(128),
+});
+const firstIssue = (result) => result.error.issues[0].message;
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const generateTokenAndSetCookie = (user, res) => {
@@ -32,13 +44,11 @@ const generateTokenAndSetCookie = (user, res) => {
 // -------------------------------------------------------------------------
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const parsed = registerBody.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const { name, email, password } = parsed.data;
 
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: 'All fields are required' });
-    }
-
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered. Please log in.' });
     }
@@ -48,7 +58,7 @@ router.post('/register', async (req, res) => {
 
     const newUser = await User.create({
       name,
-      email: email.toLowerCase(),
+      email,
       password: hashedPassword
     });
 
@@ -76,13 +86,11 @@ router.post('/register', async (req, res) => {
 // -------------------------------------------------------------------------
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const parsed = loginBody.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const { email, password } = parsed.data;
 
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email });
 
     // Same message for unknown email, Google-only account, or wrong password
     // so the response doesn't reveal which accounts exist.

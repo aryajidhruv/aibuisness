@@ -362,6 +362,11 @@ export default function WorkflowPage({ navigate }) {
       const uploadRes = await axios.post(`${API_BASE}/api/voice/upload`, formData);
       const leads = uploadRes.data.leads;
       log(`✅ ${leads.length} leads parsed!`, '#10b981');
+      const report = uploadRes.data.report;
+      if (report && (report.invalid > 0 || report.duplicatesInFile > 0)) {
+        log(`⚠️ ${report.invalid} invalid and ${report.duplicatesInFile} duplicate rows skipped` +
+          (report.invalidRows?.[0] ? ` (e.g. row ${report.invalidRows[0].row}: ${report.invalidRows[0].reason})` : ''), '#f59e0b');
+      }
 
       const voiceNode = nodes.find(n => n.data.nodeType === 'action-voice');
       if (!voiceNode) { log('❌ Voice Call node nahi mila!', '#ef4444'); return; }
