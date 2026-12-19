@@ -133,6 +133,7 @@ When the call was placed by a **workflow**, step 6 is "record only": the downstr
 | `.env.example`, `.gitignore`, `README.md` | Frontend env template, ignores, Vite's default readme. |
 | `src/main.jsx` | App entry; configures axios to send cookies only to the API origin. |
 | `src/App.jsx` | Top-level page switching and the initial "am I logged in?" check. |
+| `src/config/env.js` | Validates the frontend's `VITE_*` variables at startup and exports them. |
 | `src/index.css`, `src/App.css` | Global styles. |
 | `src/pages/LandingPage.jsx` | Marketing page. |
 | `src/pages/Login.jsx`, `Signup.jsx` | Authentication screens (email and Google). |
