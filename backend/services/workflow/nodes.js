@@ -1,7 +1,7 @@
 const Lead = require('../../Models/lead');
 const Call = require('../../Models/call');
 const Campaign = require('../../Models/campaign');
-const { checkCallable } = require('../callEligibility');
+const { checkCallable, isTestNumber } = require('../callEligibility');
 const { callConfigFromScript } = require('../script');
 const { followUpDecision, retryDecision, baseDecision } = require('../rulesEngine');
 const { smsTemplates } = require('../smsTemplates');
@@ -69,7 +69,8 @@ const nodeRunners = {
     const leads = config.uploadId ? await Lead.find({ userId: ctx.userId, uploadId: config.uploadId }) : await getLatestBatch(ctx.userId);
     if (leads.length === 0) throw new Error(config.uploadId ? 'No leads found for this upload. Upload the CSV again.' : 'No leads yet. Upload a CSV first.');
 
-    const active = leads.filter((l) => l.status !== 'not_interested');
+    // Numbers in TEST_PHONE_NUMBERS (developer testing) are never held back by the suppression list
+    const active = leads.filter((l) => l.status !== 'not_interested' || isTestNumber(l.phone));
     return {
       outputs: { out: ids(active) },
       summary: { leads: active.length, suppressed: leads.length - active.length },

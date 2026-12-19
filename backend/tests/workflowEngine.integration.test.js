@@ -215,6 +215,22 @@ test('a run without a complete script is refused and places no call', opts, asyn
   assert.equal(await Call.countDocuments({ leadId: L.hot._id }), 0);
 });
 
+test('Upload List holds back suppressed leads, except numbers listed in TEST_PHONE_NUMBERS', opts, async () => {
+  const uploadId = `up-${Date.now()}-t`;
+  const L = await makeLeads(['hot', 'low'], uploadId);
+  await Lead.updateMany({ uploadId }, { $set: { status: 'not_interested' } });
+  const graph = { nodes: [node('up', 'upload_list', { uploadId })], edges: [] };
+
+  let done = await executeRun((await createRun(graph))._id, makeDeps(fakeDial(kindOf)));
+  assert.deepEqual([stepOf(done, 'up').output.leads, stepOf(done, 'up').output.suppressed], [0, 2]);
+
+  process.env.TEST_PHONE_NUMBERS = L.hot.phone;
+  try {
+    done = await executeRun((await createRun(graph))._id, makeDeps(fakeDial(kindOf)));
+    assert.deepEqual([stepOf(done, 'up').output.leads, stepOf(done, 'up').output.suppressed], [1, 1]);
+  } finally { delete process.env.TEST_PHONE_NUMBERS; }
+});
+
 test('after 3 attempts a lead that never answers becomes unreachable', opts, async () => {
   const uploadId = `up-${Date.now()}-d`;
   const L = await makeLeads(['none'], uploadId);
