@@ -26,7 +26,6 @@ const Login = ({ navigate }) => {
     e.preventDefault();
     setLoading(true);
     try {
-      console.log("Traditional login attempt with:", email);
 
       const res = await axios.post(`${env.VITE_API_BASE_URL}/api/auth/login`, {
         email,
@@ -47,7 +46,6 @@ const Login = ({ navigate }) => {
 
   const handleGoogleSuccess = async (credentialResponse) => {
     try {
-      console.log("Google se token mil gaya:", credentialResponse.credential);
 
       const res = await axios.post(`${env.VITE_API_BASE_URL}/api/auth/google`, {
         token: credentialResponse.credential,

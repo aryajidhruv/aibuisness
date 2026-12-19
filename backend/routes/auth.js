@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../Models/user');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -67,6 +68,38 @@ router.post('/register', async (req, res) => {
   } catch (error) {
     console.error("Email signup mein error aaya:", error);
     res.status(500).json({ message: 'Server error during registration' });
+  }
+});
+
+// -------------------------------------------------------------------------
+// Email + Password Login
+// -------------------------------------------------------------------------
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+
+    // Same message for unknown email, Google-only account, or wrong password
+    // so the response doesn't reveal which accounts exist.
+    const valid = user?.password && (await bcrypt.compare(password, user.password));
+    if (!valid) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    const authToken = generateTokenAndSetCookie(user, res);
+
+    res.json({
+      token: authToken,
+      user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar },
+    });
+  } catch (error) {
+    console.error('Email login error:', error.message);
+    res.status(500).json({ message: 'Server error during login' });
   }
 });
 
@@ -181,20 +214,7 @@ router.get(
 // -------------------------------------------------------------------------
 // Route: Check if user is logged in via cookie
 // -------------------------------------------------------------------------
-const verifyToken = (req, res, next) => {
-  const token = req.cookies.token;
-  if (!token) return res.status(401).json({ message: 'Not authenticated' });
-  
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: 'Invalid or expired token' });
-  }
-};
-
-router.get('/me', verifyToken, async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found' });

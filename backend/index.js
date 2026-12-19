@@ -11,6 +11,8 @@ require('dotenv').config();
 require('./config/passport'); // ✅ Google strategy load
 
 const authRoutes = require('./routes/auth');
+const { requireAuth } = require('./middleware/auth');
+const { verifyVapiSecret } = require('./middleware/vapiWebhook');
 
 const app = express();
 app.use(express.json());
@@ -69,7 +71,7 @@ app.use('/api/auth', authRoutes);
 // ==========================================
 // 2. VOICE CAMPAIGN ROUTES
 // ==========================================
-app.post('/api/voice/upload', upload.single('file'), (req, res) => {
+app.post('/api/voice/upload', requireAuth, upload.single('file'), (req, res) => {
     if (!req.file) return res.status(400).json({ success: false, message: 'File missing!' });
     const results = [];
     fs.createReadStream(req.file.path)
@@ -82,12 +84,12 @@ app.post('/api/voice/upload', upload.single('file'), (req, res) => {
         .on('end', () => {
             leadsDb = results;
             fs.unlinkSync(req.file.path);
-            console.log('PARSED LEADS:', JSON.stringify(leadsDb));
+            console.log(`Parsed ${leadsDb.length} leads`);
             res.json({ success: true, message: "Parsed!", leads: leadsDb });
         });
 });
 
-app.post('/api/voice/run-campaign', async (req, res) => {
+app.post('/api/voice/run-campaign', requireAuth, async (req, res) => {
     const { scriptTemplate, language, systemPrompt } = req.body;
     const triggerReport = [];
 
@@ -130,7 +132,7 @@ app.post('/api/voice/run-campaign', async (req, res) => {
             });
 
             const data = await vapiRes.json();
-            console.log('VAPI RESPONSE for', lead.phone, ':', vapiRes.status, JSON.stringify(data));
+            console.log('Vapi call response:', vapiRes.status, data.id || data.message);
 
             if (!vapiRes.ok) {
                 throw new Error(data.message || JSON.stringify(data));
@@ -148,12 +150,12 @@ app.post('/api/voice/run-campaign', async (req, res) => {
     res.json({ success: true, message: "Campaign fired!", report: triggerReport });
 });
 
-app.get('/api/voice/leads', (req, res) => res.json({ success: true, leads: leadsDb }));
+app.get('/api/voice/leads', requireAuth, (req, res) => res.json({ success: true, leads: leadsDb }));
 
 // ==========================================
 // 3. VAPI WEBHOOK
 // ==========================================
-app.post('/api/voice/vapi-webhook', async (req, res) => {
+app.post('/api/voice/vapi-webhook', verifyVapiSecret, async (req, res) => {
     const message = req.body.message;
     if (!message) return res.sendStatus(200);
 
@@ -206,7 +208,7 @@ app.post('/api/voice/vapi-webhook', async (req, res) => {
 // ==========================================
 // 4. RESULTS FETCH ROUTE
 // ==========================================
-app.get('/api/voice/results', async (req, res) => {
+app.get('/api/voice/results', requireAuth, async (req, res) => {
     try {
         const results = await CallResult.find().sort({ createdAt: -1 });
         res.json({ success: true, results });
@@ -215,13 +217,11 @@ app.get('/api/voice/results', async (req, res) => {
     }
 });
 
-const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => console.log(`🚀 Server running on ${PORT}`));
 
 // ==========================================
 // 5. DASHBOARD STATS ROUTE
 // ==========================================
-app.get('/api/dashboard/stats', async (req, res) => {
+app.get('/api/dashboard/stats', requireAuth, async (req, res) => {
   try {
       const results = await CallResult.find().sort({ createdAt: -1 });
       
@@ -238,3 +238,6 @@ app.get('/api/dashboard/stats', async (req, res) => {
       res.status(500).json({ success: false, message: err.message });
   }
 });
+
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => console.log(`🚀 Server running on ${PORT}`));
