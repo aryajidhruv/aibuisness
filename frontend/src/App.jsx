@@ -22,6 +22,7 @@ const pageFromHash = () => {
 
 export default function App() {
   const [page, setPage] = useState('landing')
+  const [loggedIn, setLoggedIn] = useState(false)
   const [campaign, setCampaign] = useState(null)
   const [authChecked, setAuthChecked] = useState(false) // ✅ pehle check karo, phir render karo
 
@@ -41,7 +42,10 @@ export default function App() {
         })
         if (res.data.success) {
           // Cookie valid hai — dashboard pe bhejo
-          setPage(pageFromHash() || 'dashboard')
+          setLoggedIn(true)
+          // Bare localhost:5173 shows the landing page; a #/page link (set while you navigate) restores that page
+          const wanted = pageFromHash()
+          if (wanted) setPage(wanted)
         }
       } catch (err) {
         if (pageFromHash() && err.response?.status === 401) setPage('login') // wanted a private page: ask for login
@@ -74,7 +78,7 @@ export default function App() {
 
   return (
     <>
-      {page === 'landing' && <LandingPage navigate={navigate} />}
+      {page === 'landing' && <LandingPage navigate={navigate} loggedIn={loggedIn} />}
       {page === 'onboarding' && <OnboardingPage navigate={navigate} />}
       {page === 'dashboard' && (
         <DashboardPage navigate={navigate} campaign={campaign} />
