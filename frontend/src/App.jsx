@@ -10,6 +10,8 @@ import DialerPage from './pages/DialerPage'
 import WorkflowPage from './pages/WorkflowPage'
 import React from 'react'
 import { CustomCursor, useRouteWipe } from './ui'
+import { SiteHeader } from './ui/Header'
+import { Loader } from './ui/Loader'
 import axios from 'axios'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
@@ -87,6 +89,15 @@ export default function App() {
     <>
       {wipe.node}
       <CustomCursor />
+      <Loader />
+      {['landing', 'login', 'signup'].includes(page) && (
+        <SiteHeader
+          current={page === 'landing' ? 'home' : page}
+          loggedIn={loggedIn}
+          onHome={() => (page === 'landing' ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate('landing'))}
+          onLogin={() => navigate(loggedIn ? 'dashboard' : 'login')}
+        />
+      )}
       {page === 'landing' && <LandingPage navigate={navigate} loggedIn={loggedIn} />}
       {page === 'onboarding' && <OnboardingPage navigate={navigate} />}
       {page === 'dashboard' && (
