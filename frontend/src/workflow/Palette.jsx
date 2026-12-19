@@ -4,14 +4,14 @@ import { CATEGORY_ORDER, CATEGORY_STYLE, ICONS } from './presentation'
 export default function Palette({ catalog, onAdd, open = false, onClose }) {
   return (
     <div className="wf-palette" data-open={open} style={{ width: 190, background: 'var(--bg)', borderRight: '1px solid var(--mute)', overflowY: 'auto', padding: '12px 0', flexShrink: 0 }}>
-      <div style={{ padding: '4px 12px 8px', fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em', display: 'flex', justifyContent: 'space-between' }}>NODE LIBRARY<button type="button" className="wf-nodes-btn" onClick={onClose} aria-label="Close node library" style={{ border: 0 }}>✕</button></div>
+      <div className="wf-pal-head" style={{ padding: '4px 12px 8px', fontSize: 10, color: 'var(--ghost)', fontWeight: 700, letterSpacing: '0.1em', display: 'flex', justifyContent: 'space-between' }}>NODE LIBRARY<button type="button" className="wf-nodes-btn" onClick={onClose} aria-label="Close node library" style={{ border: 0 }}>✕</button></div>
       {CATEGORY_ORDER.map((category) => {
         const items = catalog.filter((n) => n.category === category)
         if (items.length === 0) return null
         const style = CATEGORY_STYLE[category]
         return (
-          <div key={category}>
-            <div style={{ padding: '8px 12px 4px', fontSize: 9, color: 'var(--ghost)', fontWeight: 'bold', letterSpacing: 1 }}>{style.title}</div>
+          <div key={category} className="wf-pal-cat">
+            <div className="wf-pal-title" style={{ padding: '8px 12px 4px', fontSize: 9, color: 'var(--ghost)', fontWeight: 'bold', letterSpacing: 1 }}>{style.title}</div>
             {items.map((item) => {
               const ready = item.status === 'ready'
               return (
@@ -23,7 +23,7 @@ export default function Palette({ catalog, onAdd, open = false, onClose }) {
                   onDragStart={(e) => { e.dataTransfer.setData('nodeType', item.type); e.dataTransfer.effectAllowed = 'move' }}
                   onClick={() => ready && onAdd(item.type)}
                   style={{
-                    padding: '7px 12px', fontSize: 11, color: ready ? '#cbd5e1' : '#475569', cursor: ready ? 'grab' : 'not-allowed',
+                    padding: '7px 12px', fontSize: 11, color: ready ? 'var(--text)' : 'var(--ghost)', cursor: ready ? 'grab' : 'not-allowed',
                     display: 'flex', alignItems: 'center', gap: 8, userSelect: 'none', borderLeft: `2px solid ${ready ? style.color : 'transparent'}`,
                   }}
                 >

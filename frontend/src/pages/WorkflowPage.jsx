@@ -254,7 +254,7 @@ export default function WorkflowPage({ navigate }) {
         <div style={{ background: notice.kind === 'error' ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)', color: notice.kind === 'error' ? '#fca5a5' : '#93c5fd', fontSize: 12, padding: '6px 16px', borderBottom: '1px solid var(--mute)' }}>{notice.text}</div>
       )}
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="wf-body" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <Palette catalog={catalog} open={paletteOpen} onClose={() => setPaletteOpen(false)} onAdd={(type) => { addNode(type); setPaletteOpen(false) }} />
 
         <div style={{ flex: 1, position: 'relative' }}>
@@ -262,7 +262,7 @@ export default function WorkflowPage({ navigate }) {
           {nodes.length === 0 && (
             <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', color: 'var(--ghost)', zIndex: 5, pointerEvents: 'none' }}>
               <div style={{ fontSize: 40, marginBottom: 12 }}>⚡</div>
-              <div style={{ fontSize: 16, fontWeight: 'bold', color: 'var(--ghost)' }}>Drag nodes from the left panel</div>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: 'var(--ghost)' }}>Add nodes from the node library</div>
               <div style={{ fontSize: 12, marginTop: 6 }}>Start with "Upload List", then add a Voice Call</div>
             </div>
           )}
