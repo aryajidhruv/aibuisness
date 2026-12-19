@@ -58,12 +58,12 @@ export function SiteHeader({ current = 'home', onHome, onLogin, loggedIn = false
 
   return (
     <>
-      <header role="banner" className="fixed top-0 inset-x-0 z-50 pointer-events-none mix-blend-normal" style={{ paddingTop: 'var(--top)', paddingBottom: solid ? 16 : 0, color: 'var(--text)', background: solid ? 'var(--bg)' : 'transparent', transform: hidden ? 'translateY(-110%)' : 'none', transition: 'transform .6s var(--expo), background-color .4s' }}>
+      <header role="banner" className="fixed top-0 inset-x-0 z-50 pointer-events-none mix-blend-normal" style={{ paddingTop: 22, paddingBottom: solid ? 14 : 0, color: 'var(--text)', background: solid ? 'var(--bg)' : 'transparent', transform: hidden ? 'translateY(-110%)' : 'none', transition: 'transform .6s var(--expo), background-color .4s' }}>
         <div className="ds-grid pointer-events-none" style={{ alignItems: 'start' }}>
           <div className="col-span-6 md:col-span-3 pointer-events-auto">
             <button type="button" onClick={onHome} className="text-left" aria-label="CallIQ home">
-              <MonoLabel active>CallIQ</MonoLabel><br />
-              <MonoLabel>AI voice agents</MonoLabel>
+              <span style={{ display: 'inline-block', background: 'var(--text)', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 15, fontWeight: 500, letterSpacing: '.06em', textTransform: 'uppercase', padding: '3px 10px' }}>CallIQ</span><br />
+              <MonoLabel className="inline-block mt-1">AI voice agents</MonoLabel>
             </button>
           </div>
 

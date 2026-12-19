@@ -78,6 +78,12 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
     gsap.to(track, { x, duration: prefersReducedMotion() ? 0 : 1.1, ease: 'expo.out' })
   }, [index])
 
+  // The site header steps aside while a card is open full screen
+  useEffect(() => {
+    document.documentElement.classList.toggle('stage-open', info)
+    return () => document.documentElement.classList.remove('stage-open')
+  }, [info])
+
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape' && info) { setInfo(false); reel.current?.focus(false) } }
     window.addEventListener('keydown', esc)
@@ -90,6 +96,7 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
   const first = index === 0 && !info
   const openInfo = () => { setInfo(true); reel.current?.focus(true) }
   const closeInfo = () => { setInfo(false); reel.current?.focus(false) }
+
 
   return (
     <section aria-label="Features" data-testid="stage" className="relative overflow-hidden" style={{ height: '100vh', touchAction: 'none' }}>
@@ -144,8 +151,13 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
       </div>
 
       {/* hero copy over the first card */}
-      <div className="absolute inset-x-0 flex flex-col items-center text-center pointer-events-none" style={{ zIndex: 5, top: '17vh', opacity: first ? 1 : 0, transition: 'opacity .8s var(--expo)', mixBlendMode: 'difference', color: '#fff' }}>
-        <SplitText as="h1" text={'Next-gen outreach\nwith AI Voice Agents'} delay={ready ? 0.1 : 99} className="font-medium" style={{}} />
+      <div className="absolute inset-x-0 flex flex-col items-center text-center pointer-events-none" style={{ zIndex: 5, top: '11vh', opacity: first ? 1 : 0, transition: 'opacity .8s var(--expo)', color: '#ecece8' }}>
+        <h1 aria-label="Next-gen outreach with AI Voice Agents">
+          <SplitText text="Next-gen outreach" delay={ready ? 0.1 : 99} />
+          <span style={{ display: 'inline-block', background: '#ecece8', color: '#0b0b0b', padding: '0 .22em', marginTop: '.06em' }}>
+            <SplitText text="with AI Voice Agents" delay={ready ? 0.3 : 99} />
+          </span>
+        </h1>
       </div>
       <style>{'[data-testid="stage"] h1{font-family:var(--sans);font-size:clamp(30px,4.4vw,64px);letter-spacing:-.04em;line-height:1}@keyframes ds-fade{from{opacity:0}to{opacity:.6}}'}</style>
       <div className="absolute inset-x-0 flex justify-center gap-4" style={{ zIndex: 6, bottom: mobile ? 'calc(var(--m) + 54px)' : 'calc(var(--m) + 6px)', opacity: first ? 1 : 0, pointerEvents: first ? 'auto' : 'none', transition: 'opacity .8s var(--expo)' }}>
@@ -161,7 +173,7 @@ export default function LandingStage({ onGetStarted, onSeeDashboard, ready = tru
           <p style={{ fontSize: 15, lineHeight: 1.5, opacity: 0.8 }}>{f.desc}</p>
           <div style={{ height: 1, background: 'rgba(236,236,232,.2)', marginTop: 20 }}><div ref={bar} style={{ height: 1, background: '#fff', transformOrigin: 'left', transform: 'scaleX(0)' }} /></div>
         </div>
-        <button type="button" onClick={closeInfo} data-hover style={{ color: '#fff', mixBlendMode: 'difference' }}><MonoLabel active>Close / Esc</MonoLabel></button>
+        <button type="button" onClick={closeInfo} data-hover aria-label="Close" style={{ background: '#ecece8', color: '#0b0b0b', padding: '10px 18px', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase', boxShadow: '0 0 0 1px #ecece8' }}>Close / Esc</button>
       </div>
     </section>
   )
