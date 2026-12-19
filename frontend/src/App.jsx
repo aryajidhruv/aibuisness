@@ -15,7 +15,10 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
 
 // Pages that need a login. The current page lives in the URL hash so a refresh keeps you where you were.
 const PRIVATE_PAGES = ['dashboard', 'campaign', 'results', 'dialer', 'workflow', 'onboarding']
+// Only a browser refresh restores the page; opening localhost:5173 fresh (even with an old #/workflow in the URL) starts at the landing page
+const isReload = () => performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload'
 const pageFromHash = () => {
+  if (!isReload()) return null
   const p = window.location.hash.replace(/^#\/?/, '')
   return PRIVATE_PAGES.includes(p) ? p : null
 }
@@ -29,6 +32,7 @@ export default function App() {
   const navigate = (to, data) => {
     if (data) setCampaign(data)
     setPage(to)
+    if (PRIVATE_PAGES.includes(to)) setLoggedIn(true)
     window.history.replaceState(null, '', PRIVATE_PAGES.includes(to) ? `#/${to}` : window.location.pathname)
     window.scrollTo(0, 0)
   }
@@ -46,6 +50,7 @@ export default function App() {
           // Bare localhost:5173 shows the landing page; a #/page link (set while you navigate) restores that page
           const wanted = pageFromHash()
           if (wanted) setPage(wanted)
+          else window.history.replaceState(null, '', window.location.pathname) // drop a stale #/page
         }
       } catch (err) {
         if (pageFromHash() && err.response?.status === 401) setPage('login') // wanted a private page: ask for login
