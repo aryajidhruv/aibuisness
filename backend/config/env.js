@@ -19,18 +19,36 @@ const schema = z
     GOOGLE_CLIENT_SECRET: required,
     GOOGLE_CALLBACK_URL: z.string().url(),
 
-    VAPI_API_KEY: required,
-    VAPI_ASSISTANT_ID: required,
-    VAPI_PHONE_NUMBER_ID: required,
+    VAPI_API_KEY: z.string().optional(),
+    VAPI_ASSISTANT_ID: z.string().optional(),
+    VAPI_PHONE_NUMBER_ID: z.string().optional(),
     VAPI_WEBHOOK_SECRET: z.string().optional(),
+
+    // Telephony: "mock" simulates calls (no cost, no network); "vapi" places real calls
+    CALL_PROVIDER: z.enum(['mock', 'vapi']).default('mock'),
+    MOCK_CALL_DELAY_MS: z.coerce.number().int().min(0).default(1500),
+    // Real calls always respect calling hours; the mock ignores them unless this is true
+    ENFORCE_CALLING_HOURS_IN_MOCK: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    OPENAI_API_KEY: z.string().optional().transform((v) => v || undefined),
+
+    // Business rules
+    MAX_FOLLOW_UPS: z.coerce.number().int().min(0).default(3),
+    MAX_CALL_ATTEMPTS: z.coerce.number().int().min(1).default(3),
+    CALLING_START_HOUR: z.coerce.number().int().min(0).max(23).default(10),
+    CALLING_END_HOUR: z.coerce.number().int().min(1).max(24).default(19),
 
     // Defaults used when a CSV row has no country code / timezone
     DEFAULT_COUNTRY: z.string().length(2).toUpperCase().default('IN'),
     DEFAULT_TIMEZONE: z.string().default('Asia/Kolkata'),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && !env.VAPI_WEBHOOK_SECRET) {
-      ctx.addIssue({ code: 'custom', path: ['VAPI_WEBHOOK_SECRET'], message: 'is required in production' });
+    if (env.CALL_PROVIDER === 'vapi') {
+      for (const key of ['VAPI_API_KEY', 'VAPI_ASSISTANT_ID', 'VAPI_PHONE_NUMBER_ID']) {
+        if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when CALL_PROVIDER=vapi' });
+      }
+    }
+    if (env.NODE_ENV === 'production' && env.CALL_PROVIDER === 'vapi' && !env.VAPI_WEBHOOK_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['VAPI_WEBHOOK_SECRET'], message: 'is required in production when CALL_PROVIDER=vapi' });
     }
   });
 

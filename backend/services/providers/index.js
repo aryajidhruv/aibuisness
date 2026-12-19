@@ -1,0 +1,55 @@
+const config = require('../../config/env');
+const logger = require('../../lib/logger');
+const { createMockCallProvider } = require('./mockCallProvider');
+const { createVapiCallProvider } = require('./vapiCallProvider');
+const { createMockSmsProvider } = require('./mockSmsProvider');
+const { processCompletedCall } = require('../callPipeline');
+const { parseAnalysis, analyzeTranscriptWithLlm } = require('../callAnalysis');
+const Lead = require('../../Models/lead');
+
+const rules = Object.freeze({
+  maxFollowUps: config.MAX_FOLLOW_UPS,
+  maxAttempts: config.MAX_CALL_ATTEMPTS,
+  callingStartHour: config.CALLING_START_HOUR,
+  callingEndHour: config.CALLING_END_HOUR,
+});
+
+const smsProvider = createMockSmsProvider({ logger });
+
+/**
+ * Entry point for every finished call, real or simulated. It resolves the analysis
+ * (validating whatever the provider or the LLM gave us) and runs the decision pipeline.
+ */
+async function handleCallCompleted(input) {
+  let analysis = null;
+  let analysisError;
+
+  if (input.outcome === 'connected') {
+    // Prefer an analysis supplied with the call; otherwise ask the LLM about the transcript.
+    let result = input.rawAnalysis
+      ? parseAnalysis(input.rawAnalysis)
+      : await analyzeTranscriptWithLlm({
+          transcript: input.transcript,
+          timezone: (await Lead.findById(input.leadId).select('timezone'))?.timezone ?? config.DEFAULT_TIMEZONE,
+          apiKey: config.OPENAI_API_KEY,
+        });
+    if (result.ok) analysis = result.data;
+    else {
+      analysisError = result.error;
+      logger.warn({ callId: input.callId, analysisError }, 'Call analysis unavailable');
+    }
+  }
+
+  return processCompletedCall({ ...input, analysis, analysisError }, { smsProvider, rules, logger });
+}
+
+const callProvider =
+  config.CALL_PROVIDER === 'vapi'
+    ? createVapiCallProvider({
+        apiKey: config.VAPI_API_KEY,
+        assistantId: config.VAPI_ASSISTANT_ID,
+        phoneNumberId: config.VAPI_PHONE_NUMBER_ID,
+      })
+    : createMockCallProvider({ onCompleted: handleCallCompleted, delayMs: config.MOCK_CALL_DELAY_MS, logger });
+
+module.exports = { callProvider, handleCallCompleted, rules };

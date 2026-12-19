@@ -1,11 +1,11 @@
 const express = require('express');
 const { requireAuth } = require('../middleware/auth');
-const CallResult = require('../Models/callResult');
+const Call = require('../Models/call');
 
 const router = express.Router();
 
 router.get('/stats', requireAuth, async (req, res) => {
-  const results = await CallResult.find({ userId: req.user.id }).sort({ createdAt: -1 });
+  const results = await Call.find({ userId: req.user.id }).sort({ createdAt: -1 });
 
   res.json({
     success: true,

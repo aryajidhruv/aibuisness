@@ -23,6 +23,7 @@ const leadSchema = new mongoose.Schema(
     lastCallId: { type: String },
     lastCallStatus: { type: String, enum: [...CALL_STATES, null], default: null },
     lastCalledAt: { type: Date, default: null },
+    lastProcessedCallId: { type: String }, // idempotency guard for applying call decisions
   },
   { timestamps: true }
 );
