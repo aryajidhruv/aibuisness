@@ -8,6 +8,7 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import DialerPage from './pages/DialerPage'
 import WorkflowPage from './pages/WorkflowPage'
+import GuidePage from './pages/GuidePage'
 import React from 'react'
 import { CustomCursor, useRouteWipe } from './ui'
 import { SiteHeader } from './ui/Header'
@@ -20,6 +21,9 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
 const PRIVATE_PAGES = ['dashboard', 'campaign', 'results', 'dialer', 'workflow', 'onboarding']
 // Only a browser refresh restores the page; opening localhost:5173 fresh (even with an old #/workflow in the URL) starts at the landing page
 const isReload = () => performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload'
+// Public pages that live at their own path (no login). /guide opens the first-time visitor guide.
+const PUBLIC_PATHS = { guide: '/guide' }
+const pageFromPath = () => Object.keys(PUBLIC_PATHS).find((k) => PUBLIC_PATHS[k] === window.location.pathname.replace(/\/+$/, '')) || null
 const pageFromHash = () => {
   if (!isReload()) return null
   const p = window.location.hash.replace(/^#\/?/, '')
@@ -27,7 +31,7 @@ const pageFromHash = () => {
 }
 
 export default function App() {
-  const [page, setPage] = useState('landing')
+  const [page, setPage] = useState(() => pageFromPath() || 'landing')
   const [loggedIn, setLoggedIn] = useState(false)
   const [campaign, setCampaign] = useState(null)
   const [authChecked, setAuthChecked] = useState(false) // ✅ pehle check karo, phir render karo
@@ -37,7 +41,7 @@ export default function App() {
     if (data) setCampaign(data)
     setPage(to)
     if (PRIVATE_PAGES.includes(to)) setLoggedIn(true)
-    window.history.replaceState(null, '', PRIVATE_PAGES.includes(to) ? `#/${to}` : window.location.pathname)
+    window.history.replaceState(null, '', PRIVATE_PAGES.includes(to) ? `#/${to}` : (PUBLIC_PATHS[to] || '/'))
     window.scrollTo(0, 0)
   })
 
@@ -54,7 +58,7 @@ export default function App() {
           // Bare localhost:5173 shows the landing page; a #/page link (set while you navigate) restores that page
           const wanted = pageFromHash()
           if (wanted) setPage(wanted)
-          else window.history.replaceState(null, '', window.location.pathname) // drop a stale #/page
+          else window.history.replaceState(null, '', window.location.pathname + window.location.search) // drop a stale #/page
         }
       } catch (err) {
         if (pageFromHash() && err.response?.status === 401) setPage('login') // wanted a private page: ask for login
@@ -90,7 +94,7 @@ export default function App() {
       {wipe.node}
       <CustomCursor />
       <Loader />
-      {['landing', 'login', 'signup'].includes(page) && (
+      {['landing', 'login', 'signup', 'guide'].includes(page) && (
         <SiteHeader
           current={page === 'landing' ? 'home' : page}
           loggedIn={loggedIn}
@@ -98,6 +102,7 @@ export default function App() {
           onLogin={() => navigate(loggedIn ? 'dashboard' : 'login')}
         />
       )}
+      {page === 'guide' && <GuidePage navigate={navigate} loggedIn={loggedIn} />}
       {page === 'landing' && <LandingPage navigate={navigate} loggedIn={loggedIn} />}
       {page === 'onboarding' && <OnboardingPage navigate={navigate} />}
       {page === 'dashboard' && (

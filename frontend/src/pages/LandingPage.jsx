@@ -116,7 +116,8 @@ export default function LandingPage({ navigate, loggedIn = false }) {
   const [tab, setTab] = useState(0)
   const [faq, setFaq] = useState(null)
   const content = FEATURES_CONTENT[tab]
-  const getStarted = () => navigate(loggedIn ? 'workflow' : 'signup')
+  const getStarted = () => navigate('guide')
+  const signUp = () => navigate(loggedIn ? 'workflow' : 'signup')
   const logIn = () => navigate(loggedIn ? 'dashboard' : 'login')
 
   return (
@@ -181,7 +182,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
               <div style={{ fontSize: 'clamp(40px,4.4vw,64px)', letterSpacing: '-.04em', margin: '16px 0 4px' }}>{p.price}<span style={{ fontSize: 16, opacity: 0.5 }}>{p.per}</span></div>
               <p style={{ opacity: 0.7, fontSize: 14, marginBottom: 20 }}>{p.desc}</p>
               <ul className="mb-8">{p.features.map((f) => <li key={f} className="py-1.5" style={{ borderTop: '1px solid var(--mute)', fontSize: 14 }}>{f}</li>)}</ul>
-              <Pill outline={!p.highlight} onClick={getStarted}>{p.price === 'Custom' ? 'Talk to us' : 'Get Started'}</Pill>
+              <Pill outline={!p.highlight} onClick={signUp}>{p.price === 'Custom' ? 'Talk to us' : 'Get Started'}</Pill>
             </div>
           ))}
         </div>

@@ -53,7 +53,7 @@ const Signup = ({ navigate }) => {
         </MonoLabel>
       }
     >
-      <div className="mb-8 w-full [&>div]:w-full">
+      <div className="mb-8" style={{ width: 320, maxWidth: '100%', minHeight: 44 }}>
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
           onError={() => setError('Google signup failed. Please try again.')}
@@ -61,7 +61,7 @@ const Signup = ({ navigate }) => {
           size="large"
           text="signup_with"
           shape="rectangular"
-          width="100%"
+          width="320"
         />
       </div>
 

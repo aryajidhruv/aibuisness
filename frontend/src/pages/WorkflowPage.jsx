@@ -220,8 +220,8 @@ export default function WorkflowPage({ navigate }) {
     <div className="wf-root" style={{ display: 'flex', height: '100vh', backgroundColor: 'var(--bg)', color: 'var(--text)', fontFamily: 'Inter, sans-serif', overflow: 'hidden', flexDirection: 'column' }}>
       {/* ---- toolbar ---- */}
       <div className="wf-toolbar" style={{ height: 56, background: 'var(--bg)', borderBottom: '1px solid var(--mute)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12, flexShrink: 0 }}>
-        <button onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer', fontSize: 18 }}>←</button>
-        <span style={{ fontWeight: 900, fontSize: 15 }}>CallIQ</span>
+        <button className="wf-plain" aria-label="Back to dashboard" onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer', fontSize: 18 }}>←</button>
+        <button className="wf-plain" onClick={() => navigate('dashboard')} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, fontWeight: 900, fontSize: 15 }}>CallIQ</button>
         <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)' }} />
 
         <button type="button" className="wf-nodes-btn" onClick={() => setPaletteOpen((o) => !o)} aria-expanded={paletteOpen}>＋ Nodes</button>

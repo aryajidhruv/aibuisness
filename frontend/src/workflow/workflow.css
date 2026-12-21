@@ -5,6 +5,8 @@
 }
 .wf-root button:not(.ds-pill):not(.react-flow__controls-button) { background: transparent; border: 1px solid var(--rule) !important; color: var(--text) !important; transition: background-color .25s var(--quart), color .25s var(--quart); }
 .wf-root button:not(.ds-pill):not(.react-flow__controls-button):hover:not(:disabled) { background: var(--text) !important; color: var(--bg) !important; }
+.wf-root button.wf-plain:not(.ds-pill):not(.react-flow__controls-button) { border: 0 !important; background: transparent !important; }
+.wf-root button.wf-plain:not(.ds-pill):not(.react-flow__controls-button):hover:not(:disabled) { background: transparent !important; color: var(--accent) !important; }
 .wf-root button:disabled { opacity: .35; cursor: not-allowed !important; }
 .wf-root input:not([type='checkbox']):not([type='file']), .wf-root textarea, .wf-root select {
   background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--rule) !important; border-radius: 0 !important;

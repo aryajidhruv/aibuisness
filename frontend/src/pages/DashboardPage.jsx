@@ -102,8 +102,7 @@ export default function DashboardPage({ navigate, campaign }) {
             <SplitText as="h1" text="Dashboard" style={{ fontSize: 'clamp(44px,7vw,104px)', letterSpacing: '-.045em', lineHeight: 0.95, fontWeight: 500 }} />
           </div>
           <div className="flex gap-3">
-            <Pill outline onClick={() => navigate('workflow')}>Build workflow</Pill>
-            <Pill onClick={() => navigate('onboarding')}>+ New campaign</Pill>
+            <Pill onClick={() => navigate('workflow')}>Build workflow</Pill>
           </div>
         </div>
 
