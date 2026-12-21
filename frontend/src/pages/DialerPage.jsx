@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { AppBar, AppNav } from '../ui/Header';
-import { Bracket, MonoLabel, Pill, SplitText } from '../ui';
+import { Bracket, MonoLabel, Pill, Skeleton, SplitText } from '../ui';
 
 const API_BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'}/api/voice`;
 
@@ -20,6 +20,7 @@ function Step({ n, title, hint, children }) {
 export default function DialerPage({ navigate }) {
   const [file, setFile] = useState(null);
   const [leads, setLeads] = useState([]);
+  const [leadsLoaded, setLeadsLoaded] = useState(false); // false until the first fetch finishes, so we can show a shimmer
   const [scriptTemplate, setScriptTemplate] = useState('Hi {{firstName}}, this is a quick validation call from CallIQ setup framework.');
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -32,6 +33,8 @@ export default function DialerPage({ navigate }) {
       if (response.data.success) setLeads(response.data.leads);
     } catch (err) {
       console.error('Status check update sync failed:', err.message);
+    } finally {
+      setLeadsLoaded(true);
     }
   };
 
@@ -119,7 +122,9 @@ export default function DialerPage({ navigate }) {
             <MonoLabel active>Live activity</MonoLabel>
             <MonoLabel>{leads.length} lead{leads.length !== 1 ? 's' : ''}</MonoLabel>
           </div>
-          {leads.length === 0 ? (
+          {!leadsLoaded ? (
+            <div className="grid gap-3 py-2" aria-label="Loading leads">{[1, 2, 3].map((i) => <Skeleton key={i} h={22} />)}</div>
+          ) : leads.length === 0 ? (
             <Bracket className="py-8 px-6 my-2"><MonoLabel>No leads yet. Upload a CSV above to get started.</MonoLabel></Bracket>
           ) : (
             <div className="overflow-x-auto">

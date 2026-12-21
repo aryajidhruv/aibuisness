@@ -32,6 +32,7 @@ function subtitleFor(data) {
 
 export default function WorkflowPage({ navigate }) {
   const [catalog, setCatalog] = useState([])
+  const [loadingEditor, setLoadingEditor] = useState(true) // shimmer in the node library until the catalog arrives
   const [workflows, setWorkflows] = useState([])
   const [workflowId, setWorkflowId] = useState(null)
   const [name, setName] = useState('My Campaign Workflow')
@@ -67,6 +68,8 @@ export default function WorkflowPage({ navigate }) {
         setWorkflows(list)
       } catch (err) {
         say(`Could not load the editor: ${api.messageOf(err)}`, 'error')
+      } finally {
+        setLoadingEditor(false)
       }
     })()
   }, [say])
@@ -255,7 +258,7 @@ export default function WorkflowPage({ navigate }) {
       )}
 
       <div className="wf-body" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <Palette catalog={catalog} open={paletteOpen} onClose={() => setPaletteOpen(false)} onAdd={(type) => { addNode(type); setPaletteOpen(false) }} />
+        <Palette catalog={catalog} loading={loadingEditor} open={paletteOpen} onClose={() => setPaletteOpen(false)} onAdd={(type) => { addNode(type); setPaletteOpen(false) }} />
 
         <div style={{ flex: 1, position: 'relative' }}>
           <RunPanel run={run} onClose={() => !running && setRun(null)} />

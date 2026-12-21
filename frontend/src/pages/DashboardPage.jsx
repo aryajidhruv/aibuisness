@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { AppBar, AppNav } from '../ui/Header'
-import { Bracket, CountUp, MonoLabel, Pill, SplitText, UnderlineLink } from '../ui'
+import { Bracket, CountUp, MonoLabel, Pill, Skeleton, SplitText, UnderlineLink } from '../ui'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'
 
@@ -14,7 +14,6 @@ function Sparkline({ values }) {
   return <svg viewBox="0 0 100 24" preserveAspectRatio="none" style={{ width: '100%', height: 24 }} aria-hidden="true"><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" /></svg>
 }
 
-const Skeleton = ({ w = '100%', h = 14 }) => <div aria-hidden="true" style={{ width: w, height: h, background: 'var(--mute)', animation: 'ds-pulse 1.4s var(--quart) infinite' }} />
 
 function Panel({ label, aria, children }) {
   return (

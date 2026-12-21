@@ -15,6 +15,11 @@ export function MonoLabel({ as: Tag = 'span', active = false, block = false, cla
   )
 }
 
+/** Shimmering placeholder block shown while data loads. Size it with w/h; decorative, so hidden from screen readers. */
+export function Skeleton({ w = '100%', h = 14, className = '', style }) {
+  return <div aria-hidden="true" className={`ds-skel ${className}`} style={{ width: w, height: h, ...style }} />
+}
+
 /** Four corner ticks around any element. */
 export const Bracket = forwardRef(function Bracket({ as: Tag = 'div', className = '', children, ...rest }, ref) {
   return (

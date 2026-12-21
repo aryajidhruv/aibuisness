@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { AppBar, AppNav } from '../ui/Header'
-import { Bracket, CountUp, MonoLabel, SplitText } from '../ui'
+import { Bracket, CountUp, MonoLabel, Skeleton, SplitText } from '../ui'
 
 const API_BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001'}/api/voice`
 
@@ -61,13 +61,13 @@ export default function ResultsPage({ navigate, campaign }) {
             <Bracket key={label} className="p-5">
               <MonoLabel>{label}</MonoLabel>
               <div style={{ fontSize: 'clamp(34px,3.6vw,56px)', letterSpacing: '-.04em', lineHeight: 1.15, marginTop: 10 }}>
-                <CountUp value={value} format={format} />
+                {loading ? <Skeleton w="60%" h={40} /> : <CountUp value={value} format={format} />}
               </div>
             </Bracket>
           ))}
         </div>
 
-        {loading && <div className="grid gap-3" aria-label="Loading results">{[1, 2, 3, 4].map((i) => <div key={i} style={{ height: 22, background: 'var(--mute)' }} />)}</div>}
+        {loading && <div className="grid gap-3" aria-label="Loading results">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} h={22} />)}</div>}
 
         {!loading && results.length === 0 && (
           <Bracket className="py-10 px-6"><MonoLabel>No call results yet. Fire a campaign.</MonoLabel></Bracket>

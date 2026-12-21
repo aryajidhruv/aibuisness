@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Bracket, CountUp, MonoLabel, Pill, SplitText, UnderlineLink, useTheme } from '../ui'
+import { Bracket, CountUp, MonoLabel, Pill, Skeleton, SplitText, UnderlineLink, useTheme } from '../ui'
 
 const LandingStage = lazy(() => import('../webgl/LandingStage.jsx')) // Three.js only loads on this route
 
@@ -111,6 +111,22 @@ function Faq({ item, open, onToggle }) {
   )
 }
 
+// Shown while the 3D hero downloads: same height as the hero so the page doesn't jump when it arrives
+function HeroSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" style={{ minHeight: '100vh', padding: '0 var(--m)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+      <Skeleton w="min(180px, 40%)" h={12} />
+      <Skeleton w="min(760px, 90%)" h={72} />
+      <Skeleton w="min(560px, 70%)" h={72} />
+      <Skeleton w="min(460px, 80%)" h={16} style={{ marginTop: 8 }} />
+      <div className="flex gap-4 flex-wrap" style={{ marginTop: 16 }}>
+        <Skeleton w={220} h={52} />
+        <Skeleton w={168} h={52} />
+      </div>
+    </div>
+  )
+}
+
 export default function LandingPage({ navigate, loggedIn = false }) {
   const { theme, toggleTheme, sound, toggleSound } = useTheme()
   const [tab, setTab] = useState(0)
@@ -122,7 +138,7 @@ export default function LandingPage({ navigate, loggedIn = false }) {
 
   return (
     <div style={{ background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--sans)' }}>
-      <Suspense fallback={<div style={{ height: '100vh' }} />}>
+      <Suspense fallback={<HeroSkeleton />}>
         <LandingStage onGetStarted={getStarted} onSeeDashboard={logIn} />
       </Suspense>
 

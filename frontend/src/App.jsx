@@ -10,7 +10,7 @@ import DialerPage from './pages/DialerPage'
 import WorkflowPage from './pages/WorkflowPage'
 import GuidePage from './pages/GuidePage'
 import React from 'react'
-import { CustomCursor, useRouteWipe } from './ui'
+import { CustomCursor, Skeleton, useRouteWipe } from './ui'
 import { SiteHeader } from './ui/Header'
 import { Loader } from './ui/Loader'
 import axios from 'axios'
@@ -81,10 +81,13 @@ export default function App() {
   // ✅ Jab tak auth check nahi hua, blank screen dikho (flicker avoid)
   if (!authChecked) {
     return (
-      <div style={{ minHeight: '100vh', background: '#06080F', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-        <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', letterSpacing: '-0.02em' }}>Call<span style={{ color: '#60a5fa' }}>IQ</span></div>
-        <div role="status" aria-label="Loading" style={{ width: 34, height: 34, borderRadius: '50%', border: '3px solid rgba(96,165,250,0.18)', borderTopColor: '#60a5fa', animation: 'calliq-spin 0.8s linear infinite' }} />
-        <style>{'@keyframes calliq-spin{to{transform:rotate(360deg)}}'}</style>
+      <div role="status" aria-label="Loading" style={{ minHeight: '100vh', background: 'var(--bg, #06080F)', padding: '32px var(--m, 32px)' }}>
+        <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--text, #fff)', letterSpacing: '-0.02em', marginBottom: 56 }}>Call<span style={{ color: '#60a5fa' }}>IQ</span></div>
+        <Skeleton w="min(520px, 80%)" h={56} style={{ marginBottom: 40 }} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6" style={{ marginBottom: 40 }}>
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} h={110} />)}
+        </div>
+        <div className="grid gap-3">{[1, 2, 3, 4].map((i) => <Skeleton key={i} h={22} />)}</div>
       </div>
     )
   }

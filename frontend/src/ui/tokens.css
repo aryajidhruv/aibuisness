@@ -42,6 +42,14 @@ html.themed * { transition-property: background-color, border-color, color, fill
 .ds-split-inner { display: inline-block; will-change: transform; }
 
 /* Pill */
+.ds-skel {
+  background: linear-gradient(100deg, var(--mute) 30%, var(--rule) 50%, var(--mute) 70%);
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.4s linear infinite;
+}
+@keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ds-skel { animation: none; } }
+
 .ds-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer;
   background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 14px 28px;
