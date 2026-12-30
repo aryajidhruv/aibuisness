@@ -7,7 +7,7 @@ const { createTwilioSmsProvider } = require('./twilioSmsProvider');
 const { processCompletedCall } = require('../callPipeline');
 const { parseAnalysis, analyzeTranscriptWithLlm } = require('../callAnalysis');
 const Lead = require('../../Models/lead');
-const { enqueueBulk, dialJobId } = require('../../queue');
+const { enqueueBulk, dialJobId, getQueue } = require('../../queue');
 
 const rules = Object.freeze({
   maxFollowUps: config.MAX_FOLLOW_UPS,
@@ -91,6 +91,17 @@ const workflowDeps = {
       data: { leadId, userId, runId },
       opts: { jobId: dialJobId('wf', leadId, `${runId}-${nodeId}`) },
     }))),
+  // Stop button: take this run's calls out of the queue and hang up the ones already ringing or live
+  cancelCalls: async (runId) => {
+    try {
+      const jobs = await getQueue().getJobs(['waiting', 'delayed', 'prioritized'], 0, 5000);
+      await Promise.all(jobs.filter((j) => String(j.data?.runId) === String(runId)).map((j) => j.remove().catch(() => {})));
+    } catch (err) {
+      logger.warn({ err: err.message, runId }, 'Could not un-queue the run\'s dial jobs');
+    }
+    const live = await Lead.find({ lastCallRunId: runId, lastCallStatus: { $in: ['queued', 'in-progress'] }, lastCallId: { $ne: null } }).select('lastCallId').lean();
+    await Promise.all(live.map((l) => callProvider.endCall?.(l.lastCallId).catch((err) => logger.warn({ err: err.message, callId: l.lastCallId }, 'Could not hang up call'))));
+  },
 };
 
 module.exports = { smsProvider, callProvider, handleCallCompleted, rules, enforceHours, workflowDeps };

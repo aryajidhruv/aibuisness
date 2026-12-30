@@ -1,5 +1,6 @@
 const Lead = require('../Models/lead');
 const Campaign = require('../Models/campaign');
+const WorkflowRun = require('../Models/workflowRun');
 const { checkCallable, STOPPED_STATUSES } = require('../services/callEligibility');
 
 const IN_FLIGHT_MS = 10 * 60 * 1000;
@@ -16,6 +17,10 @@ async function processDial(job, { provider, onCompleted, rules, enforceHours, lo
 
   const lead = await Lead.findOne({ _id: leadId, userId });
   if (!lead) return { skipped: 'lead_not_found' };
+
+  // The user pressed Stop on the workflow run that queued this call
+  const runCancelled = async () => Boolean(runId && (await WorkflowRun.exists({ _id: runId, cancelRequested: true })));
+  if (await runCancelled()) return { skipped: 'run_cancelled' };
 
   // The world may have changed since the job was queued (opted out, called already, window closed)
   const check = checkCallable(lead, { now: t, rules, enforceHours, checkInFlight: false });
@@ -69,6 +74,9 @@ async function processDial(job, { provider, onCompleted, rules, enforceHours, lo
     });
     return { failed: err.message };
   }
+
+  // Stop was pressed while this call was being placed: hang it up straight away
+  if (await runCancelled()) provider.endCall?.(providerCallId)?.catch((err) => logger?.warn({ err: err.message, leadId }, 'Could not hang up call'));
 
   try {
     await Lead.updateOne(

@@ -49,6 +49,20 @@ function createVapiCallProvider({ apiKey, assistantId, phoneNumberId, fetchImpl 
       return { providerCallId: data.id };
     },
 
+    // Hang up a live call: Vapi ends it when we POST an end-call command to the call's controlUrl.
+    // Quietly does nothing if the call is not live any more. The normal end-of-call webhook still arrives afterwards.
+    async endCall(callId) {
+      const res = await fetchImpl(`https://api.vapi.ai/call/${encodeURIComponent(callId)}`, {
+        signal: AbortSignal.timeout(15000),
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      const call = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(call.message || `Vapi responded ${res.status}`);
+      const url = call.monitor?.controlUrl;
+      if (!url || !['queued', 'ringing', 'in-progress'].includes(call.status)) return;
+      await fetchImpl(url, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'end-call' }) });
+    },
+
     // Used by the reconciler when a webhook never arrived
     async fetchCall(callId) {
       const res = await fetchImpl(`https://api.vapi.ai/call/${encodeURIComponent(callId)}`, {

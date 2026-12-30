@@ -3,6 +3,7 @@ const WorkflowRun = require('../../Models/workflowRun');
 const Lead = require('../../Models/lead');
 const { compileGraph } = require('./compile');
 const { nodeRunners, MAX_REPORTED_ERRORS } = require('./nodes');
+const { RunCancelled } = require('./cancel');
 
 async function sampleOf(leadIds) {
   const leads = await Lead.find({ _id: { $in: leadIds.slice(0, 5) } }).select('name phone').lean();
@@ -17,12 +18,12 @@ async function sampleOf(leadIds) {
  * finishes, so a run interrupted by a restart resumes at the first unfinished step instead of
  * starting over (and every action is idempotent, so repeating a step is harmless).
  *
- * deps: { dialLeads, smsProvider, rules, enforceHours, sleep, pollMs, callTimeoutMs, logger, now }
+ * deps: { dialLeads, cancelCalls, smsProvider, rules, enforceHours, sleep, pollMs, callTimeoutMs, logger, now }
  */
 async function executeRun(runId, deps) {
   const run = await WorkflowRun.findById(runId);
   if (!run) throw new Error(`Workflow run ${runId} not found`);
-  if (run.status === 'completed' || run.status === 'failed') return run;
+  if (['completed', 'failed', 'cancelled'].includes(run.status)) return run;
 
   const plan = compileGraph(run.graph);
   if (!plan.ok) {
@@ -38,8 +39,18 @@ async function executeRun(runId, deps) {
   }
 
   const now = deps.now || (() => new Date());
-  const ctx = { userId: run.userId, runId: run._id, script: run.graph?.script || {}, now, deps: { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), pollMs: 1000, ...deps } };
+  const isCancelled = async () => Boolean(await WorkflowRun.exists({ _id: runId, cancelRequested: true }));
+  const ctx = { userId: run.userId, runId: run._id, script: run.graph?.script || {}, now, isCancelled, deps: { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), pollMs: 1000, ...deps } };
   const outputs = run.state?.outputs || {};
+
+  // Stop pressed: hang up and un-queue anything still going, then close the run (steps that never started stay "pending")
+  const finishCancelled = async (stepIndex, step) => {
+    await deps.cancelCalls?.(String(runId));
+    if (step) await WorkflowRun.updateOne({ _id: runId }, { $set: { [`steps.${stepIndex}`]: { ...step, status: 'cancelled', finishedAt: now() } } });
+    await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'cancelled', finishedAt: now() } });
+    deps.logger?.info({ runId }, 'Workflow run cancelled');
+    return WorkflowRun.findById(runId);
+  };
 
   await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'running', startedAt: run.startedAt || now() } });
 
@@ -48,6 +59,7 @@ async function executeRun(runId, deps) {
     const node = plan.nodes.get(nodeId);
     const step = run.steps[i].toObject();
     if (step.status === 'completed' || step.status === 'skipped') continue; // finished before a restart
+    if (await isCancelled()) return finishCancelled(i, null);
 
     // Leads arriving from every incoming edge (a lead reaching a node by two paths is processed once)
     const inputIds = [...new Set(plan.incoming.get(nodeId).flatMap(({ from, handle }) => outputs[from]?.[handle] || []))];
@@ -75,6 +87,7 @@ async function executeRun(runId, deps) {
       await WorkflowRun.updateOne({ _id: runId }, { $set: { [`steps.${i}`]: step, [`state.outputs.${nodeId}`]: result.outputs } });
       deps.logger?.info({ runId, node: nodeId, type: node.type, output: step.output }, 'Workflow step done');
     } catch (err) {
+      if (err instanceof RunCancelled) return finishCancelled(i, step);
       Object.assign(step, { status: 'failed', finishedAt: now(), error: err.message });
       deps.logger?.error({ runId, node: nodeId, err: err.message }, 'Workflow step failed');
       await WorkflowRun.updateOne({ _id: runId }, { $set: { [`steps.${i}`]: step, status: 'failed', error: `${node.label}: ${err.message}`, finishedAt: now() } });

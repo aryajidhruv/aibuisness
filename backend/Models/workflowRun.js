@@ -7,7 +7,7 @@ const stepSchema = new mongoose.Schema(
     nodeId: { type: String, required: true },
     type: String,
     label: String,
-    status: { type: String, enum: ['pending', 'running', 'completed', 'skipped', 'failed'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'running', 'completed', 'skipped', 'failed', 'cancelled'], default: 'pending' },
     startedAt: Date,
     finishedAt: Date,
     input: { type: mongoose.Schema.Types.Mixed, default: null },
@@ -23,7 +23,8 @@ const workflowRunSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     workflowId: { type: mongoose.Schema.Types.ObjectId, ref: 'Workflow', required: true },
     workflowName: String,
-    status: { type: String, enum: ['queued', 'running', 'completed', 'failed'], default: 'queued' },
+    status: { type: String, enum: ['queued', 'running', 'completed', 'failed', 'cancelled'], default: 'queued' },
+    cancelRequested: { type: Boolean, default: false }, // set by the Stop button; the engine notices and winds the run down
     // Snapshot of the graph that was run, so later edits don't change history
     graph: { type: mongoose.Schema.Types.Mixed, required: true },
     steps: { type: [stepSchema], default: [] },

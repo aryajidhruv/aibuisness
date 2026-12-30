@@ -15,6 +15,7 @@ export const updateWorkflow = (id, body) => unwrap(axios.put(url(`/${id}`), body
 export const deleteWorkflow = (id) => unwrap(axios.delete(url(`/${id}`)))
 export const startRun = (id) => unwrap(axios.post(url(`/${id}/run`))).then((d) => d.runId)
 export const getRun = (runId) => unwrap(axios.get(url(`/runs/${runId}`))).then((d) => d.run)
+export const cancelRun = (runId) => unwrap(axios.post(url(`/runs/${runId}/cancel`)))
 
 // CSV for the Upload List node. Returns the import report and the id that pins this exact upload.
 export const uploadLeadsCsv = (file) => {

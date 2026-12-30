@@ -304,6 +304,37 @@ test('an upload that no longer has leads falls back to the latest upload', opts,
   assert.ok(L.hot._id);
 });
 
+test('Stop while calls are in flight: hangs up, closes the run as cancelled, and later steps never start', opts, async () => {
+  const uploadId = `up-${Date.now()}-stop`;
+  await makeLeads(['hot'], uploadId);
+  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call'), node('score', 'score_lead')], edges: [edge('up', 'call'), edge('call', 'score')] };
+  const run = await createRun(graph);
+  const hungUp = [];
+  // "silent" dialing never reports a result, so the Voice Call step sits waiting for the call, like a live call would
+  const pending = executeRun(run._id, makeDeps(fakeDial(kindOf, { silent: true }), { callTimeoutMs: 10000, cancelCalls: async (id) => { hungUp.push(id); } }));
+  await new Promise((r) => setTimeout(r, 150));
+  await WorkflowRun.updateOne({ _id: run._id }, { $set: { cancelRequested: true } });
+  const done = await pending;
+  assert.equal(done.status, 'cancelled');
+  assert.deepEqual(hungUp, [String(run._id)]);
+  assert.equal(stepOf(done, 'up').status, 'completed');
+  assert.equal(stepOf(done, 'call').status, 'cancelled');
+  assert.equal(stepOf(done, 'score').status, 'pending', 'the next step never started');
+  assert.ok(done.finishedAt);
+});
+
+test('a run stopped before it started places no calls', opts, async () => {
+  const uploadId = `up-${Date.now()}-stop2`;
+  await makeLeads(['hot'], uploadId);
+  const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call')], edges: [edge('up', 'call')] };
+  const run = await createRun(graph);
+  await WorkflowRun.updateOne({ _id: run._id }, { $set: { cancelRequested: true } });
+  const dial = fakeDial(kindOf);
+  const done = await executeRun(run._id, makeDeps(dial));
+  assert.equal(done.status, 'cancelled');
+  assert.equal(dial.dialed.length, 0);
+});
+
 test('the SMS node honours a custom template, adds the opt-out line, and can leave calls running', opts, async () => {
   const uploadId = `up-${Date.now()}-h`;
   const L = await makeLeads(['hot'], uploadId);

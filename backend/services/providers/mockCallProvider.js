@@ -77,6 +77,8 @@ function createMockCallProvider({ onCompleted, delayMs = 1500, logger } = {}) {
       logger?.info({ scenario: scenarioName, providerCallId }, 'MOCK call placed');
       return { providerCallId };
     },
+    // Simulated calls finish on their own a moment later; there is nothing to hang up
+    async endCall() {},
   };
 }
 

@@ -7,6 +7,7 @@ const { followUpDecision, retryDecision, baseDecision } = require('../rulesEngin
 const { smsTemplates } = require('../smsTemplates');
 const { applyDecision } = require('../callPipeline');
 const { getLatestBatch } = require('../leadService');
+const { RunCancelled } = require('./cancel');
 
 const OPT_OUT = 'Reply STOP to opt out.';
 const MAX_REPORTED_ERRORS = 50;
@@ -121,6 +122,7 @@ const nodeRunners = {
         if (placedInThisStep(l) && have.has(l.lastCallId)) { completed.push(String(l._id)); pending.delete(String(l._id)); }
       }
       if (pending.size === 0 || Date.now() >= deadline) break;
+      if (await ctx.isCancelled?.()) throw new RunCancelled(); // Stop pressed while waiting for calls
       await deps.sleep(deps.pollMs);
     }
 

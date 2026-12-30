@@ -41,6 +41,7 @@ export default function WorkflowPage({ navigate }) {
   const [selectedId, setSelectedId] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [run, setRun] = useState(null)
+  const [stopping, setStopping] = useState(false) // Stop pressed, waiting for the worker to hang up
   const [nodeErrors, setNodeErrors] = useState({})
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -82,6 +83,7 @@ export default function WorkflowPage({ navigate }) {
     }, 1500)
     return () => clearInterval(timer)
   }, [running, run?.id, say])
+  useEffect(() => { if (!running) setStopping(false) }, [running])
 
   // ---- what each node shows: settings summary, validation error, live run state ----
   const stepStatus = useMemo(() => Object.fromEntries((run?.steps || []).map((s) => [s.nodeId, s.status])), [run])
@@ -196,6 +198,18 @@ export default function WorkflowPage({ navigate }) {
   }
 
   // ---- run ----
+  // Stop the running calls. The server hangs up live calls and un-queues the rest; the run then turns "Stopped".
+  const stopRun = async () => {
+    if (!run?.id || stopping) return
+    setStopping(true)
+    try {
+      await api.cancelRun(run.id)
+      say('Stopping the run…')
+    } catch (err) {
+      if (err.response?.status !== 409) say(api.messageOf(err), 'error') // 409 = it had just finished
+    }
+  }
+
   const runWorkflow = async () => {
     if (!scriptCheck?.ready) { setScriptOpen(true); return }
     setNodeErrors({})
@@ -246,6 +260,11 @@ export default function WorkflowPage({ navigate }) {
           <button style={btn} onClick={exportJson} disabled={nodes.length === 0} title="Download this workflow as JSON">↓ Download</button>
           {workflowId && <button style={btn} onClick={remove}>🗑</button>}
           <button style={btn} onClick={save} disabled={busy}>💾 Save</button>
+          {running && (
+            <button onClick={stopRun} disabled={stopping} className="ds-pill" style={{ padding: '9px 18px', background: '#dc2626', color: '#fff' }} title="Hang up the calls in progress and stop this run">
+              {stopping ? 'Stopping…' : '■ Stop'}
+            </button>
+          )}
           <button onClick={runWorkflow} disabled={running || busy || !scriptCheck?.ready} className="ds-pill" style={{ padding: '9px 22px' }}
             title={scriptCheck?.ready ? 'Run the workflow' : `Add a valid script first: ${scriptCheck?.errors?.[0]?.message || 'checking the script…'}`}>
             {running ? '⏳ Running…' : '▶ Run'}

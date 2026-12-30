@@ -27,3 +27,16 @@ test('without a script, the assistant is left completely alone', async () => {
   await createVapiCallProvider({ apiKey: 'k', assistantId: 'a', phoneNumberId: 'p', fetchImpl }).placeCall({ name: 'A', phone: '+1' }, {});
   assert.equal(body.assistantOverrides.model, undefined);
 });
+
+test('endCall sends end-call to a live call\'s controlUrl, and does nothing for a call that already ended', async () => {
+  const posts = [];
+  const live = { 'call-live': { status: 'in-progress', monitor: { controlUrl: 'https://control.example/live' } }, 'call-done': { status: 'ended', monitor: { controlUrl: 'https://control.example/done' } } };
+  const fetchImpl = async (url, init = {}) => {
+    if (init.method === 'POST') { posts.push({ url, body: JSON.parse(init.body) }); return { ok: true, json: async () => ({}) }; }
+    return { ok: true, json: async () => live[decodeURIComponent(url.split('/call/')[1])] };
+  };
+  const p = createVapiCallProvider({ apiKey: 'k', assistantId: 'a', phoneNumberId: 'p', fetchImpl });
+  await p.endCall('call-live');
+  await p.endCall('call-done');
+  assert.deepEqual(posts, [{ url: 'https://control.example/live', body: { type: 'end-call' } }]);
+});

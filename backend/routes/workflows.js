@@ -90,6 +90,16 @@ router.get('/runs/:runId', async (req, res) => {
   res.json({ success: true, run: { id: run._id, workflowId: run.workflowId, workflowName: run.workflowName, status: run.status, error: run.error, steps: run.steps, startedAt: run.startedAt, finishedAt: run.finishedAt, createdAt: run.createdAt } });
 });
 
+// Stop button. Marks the run; the worker notices within a second, hangs up live calls and closes the run as cancelled.
+router.post('/runs/:runId/cancel', async (req, res) => {
+  const run = await own(WorkflowRun, req.params.runId, req.user.id);
+  if (!['queued', 'running'].includes(run.status)) throw new AppError(409, 'This run has already finished');
+  await WorkflowRun.updateOne({ _id: run._id }, { $set: { cancelRequested: true } });
+  // Not picked up by a worker yet: nothing is in flight, so close it now (a worker that starts meanwhile sees the flag too)
+  await WorkflowRun.updateOne({ _id: run._id, status: 'queued' }, { $set: { status: 'cancelled', finishedAt: new Date() } });
+  res.json({ success: true });
+});
+
 router.get('/:id', async (req, res) => {
   const wf = await own(Workflow, req.params.id, req.user.id);
   res.json({ success: true, workflow: { ...summary(wf), nodes: wf.nodes, edges: wf.edges, script: scriptOf(wf) } });

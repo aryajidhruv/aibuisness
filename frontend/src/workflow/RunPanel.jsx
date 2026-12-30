@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 const STATUS = {
   pending: { icon: '○', color: 'var(--ghost)' }, running: { icon: '⏳', color: '#f59e0b' }, completed: { icon: '✓', color: '#10b981' },
-  skipped: { icon: '–', color: 'var(--ghost)' }, failed: { icon: '✕', color: '#ef4444' },
+  skipped: { icon: '–', color: 'var(--ghost)' }, failed: { icon: '✕', color: '#ef4444' }, cancelled: { icon: '■', color: '#f59e0b' },
 }
 
 // The numbers a step reports, as short chips: "connected 5", "high 1"
@@ -47,7 +47,7 @@ function Step({ step }) {
 
 export default function RunPanel({ run, onClose }) {
   if (!run) return null
-  const head = { running: ['Running…', '#f59e0b'], queued: ['Queued…', '#f59e0b'], completed: ['Completed', '#10b981'], failed: ['Failed', '#ef4444'] }[run.status] || ['', '#94a3b8']
+  const head = { running: ['Running…', '#f59e0b'], queued: ['Queued…', '#f59e0b'], completed: ['Completed', '#10b981'], failed: ['Failed', '#ef4444'], cancelled: ['Stopped', '#f59e0b'] }[run.status] || ['', '#94a3b8']
 
   return (
     <div className="wf-runpanel" style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 10, width: 340, maxHeight: 340, overflowY: 'auto', background: 'var(--bg)', backdropFilter: 'blur(12px)', border: '1px solid var(--mute)', borderRadius: 0, padding: 12 }}>

@@ -84,3 +84,28 @@ test('the endpoints need a login', opts, async () => {
   const res = await fetch(`${base}/api/workflows/script/validate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(res.status, 401);
 });
+
+test('POST /runs/:id/cancel stops a queued run, refuses a finished one, and is private to its owner', opts, async () => {
+  const WorkflowRun = require('../Models/workflowRun');
+  const wfId = new mongoose.Types.ObjectId();
+  const mk = (owner, status) => WorkflowRun.create({ userId: owner, workflowId: wfId, workflowName: 'wf', status, graph: {}, steps: [] });
+
+  const queued = await mk(userId, 'queued');
+  let res = await api('POST', `/runs/${queued._id}/cancel`);
+  assert.equal(res.status, 200);
+  const after = await WorkflowRun.findById(queued._id);
+  assert.equal(after.status, 'cancelled');
+  assert.equal(after.cancelRequested, true);
+
+  const running = await mk(userId, 'running');
+  assert.equal((await api('POST', `/runs/${running._id}/cancel`)).status, 200);
+  const flagged = await WorkflowRun.findById(running._id);
+  assert.equal(flagged.status, 'running', 'a running run is closed by the worker, not the API');
+  assert.equal(flagged.cancelRequested, true);
+
+  const finished = await mk(userId, 'completed');
+  assert.equal((await api('POST', `/runs/${finished._id}/cancel`)).status, 409);
+
+  const others = await mk(new mongoose.Types.ObjectId(), 'running');
+  assert.equal((await api('POST', `/runs/${others._id}/cancel`)).status, 404);
+});
