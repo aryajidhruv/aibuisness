@@ -306,16 +306,19 @@ test('an upload that no longer has leads falls back to the latest upload', opts,
 
 test('Stop while calls are in flight: hangs up, closes the run as cancelled, and later steps never start', opts, async () => {
   const uploadId = `up-${Date.now()}-stop`;
-  await makeLeads(['hot'], uploadId);
+  const stuck = (await makeLeads(['hot'], uploadId)).hot;
   const graph = { nodes: [node('up', 'upload_list', { uploadId }), node('call', 'voice_call'), node('score', 'score_lead')], edges: [edge('up', 'call'), edge('call', 'score')] };
   const run = await createRun(graph);
   const hungUp = [];
   // "silent" dialing never reports a result, so the Voice Call step sits waiting for the call, like a live call would
   const pending = executeRun(run._id, makeDeps(fakeDial(kindOf, { silent: true }), { callTimeoutMs: 10000, cancelCalls: async (id) => { hungUp.push(id); } }));
   await new Promise((r) => setTimeout(r, 150));
+  // a call that was placed but whose result never arrived, so the lead is stuck "in progress"
+  await Lead.updateOne({ _id: stuck._id }, { $set: { lastCallRunId: run._id, lastCallStatus: 'in-progress', lastCalledAt: new Date(), lastCallId: 'never-reported' } });
   await WorkflowRun.updateOne({ _id: run._id }, { $set: { cancelRequested: true } });
   const done = await pending;
   assert.equal(done.status, 'cancelled');
+  assert.equal((await Lead.findById(stuck._id)).lastCallStatus, 'ended', 'the lead is free to be called again straight away');
   assert.deepEqual(hungUp, [String(run._id)]);
   assert.equal(stepOf(done, 'up').status, 'completed');
   assert.equal(stepOf(done, 'call').status, 'cancelled');

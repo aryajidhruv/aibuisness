@@ -46,6 +46,9 @@ async function executeRun(runId, deps) {
   // Stop pressed: hang up and un-queue anything still going, then close the run (steps that never started stay "pending")
   const finishCancelled = async (stepIndex, step) => {
     await deps.cancelCalls?.(String(runId));
+    // Free the leads this run was calling. Otherwise a call whose result never arrived keeps them "in progress"
+    // and the next run skips them as already being called for the next 10 minutes. A late result is still recorded.
+    await Lead.updateMany({ lastCallRunId: runId, lastCallStatus: { $in: ['queued', 'in-progress'] } }, { $set: { lastCallStatus: 'ended' } });
     if (step) await WorkflowRun.updateOne({ _id: runId }, { $set: { [`steps.${stepIndex}`]: { ...step, status: 'cancelled', finishedAt: now() } } });
     await WorkflowRun.updateOne({ _id: runId }, { $set: { status: 'cancelled', finishedAt: now() } });
     deps.logger?.info({ runId }, 'Workflow run cancelled');
