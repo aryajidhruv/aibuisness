@@ -66,8 +66,11 @@ async function applyForLeads({ node, leadIds, ctx, build }) {
 const nodeRunners = {
   // ------------------------------------------------------------------ trigger
   async upload_list({ config, ctx }) {
-    const leads = config.uploadId ? await Lead.find({ userId: ctx.userId, uploadId: config.uploadId }) : await getLatestBatch(ctx.userId);
-    if (leads.length === 0) throw new Error(config.uploadId ? 'No leads found for this upload. Upload the CSV again.' : 'No leads yet. Upload a CSV first.');
+    let leads = config.uploadId ? await Lead.find({ userId: ctx.userId, uploadId: config.uploadId }) : [];
+    // A lead belongs to one upload at a time: uploading the same number again moves it to the new upload.
+    // So when the pinned upload is empty (or none is pinned), use the user's latest upload instead of failing.
+    if (leads.length === 0) leads = await getLatestBatch(ctx.userId);
+    if (leads.length === 0) throw new Error('No leads yet. Upload a CSV first.');
 
     // Numbers in TEST_PHONE_NUMBERS (developer testing) are never held back by the suppression list
     const active = leads.filter((l) => l.status !== 'not_interested' || isTestNumber(l.phone));

@@ -293,13 +293,15 @@ test('Voice Call never dials suppressed or already-scheduled leads', opts, async
   assert.equal(stepOf(done, 'call').output.skipped.scheduled_for_later, 1);
 });
 
-test('a missing upload fails the run with a readable message', opts, async () => {
+test('an upload that no longer has leads falls back to the latest upload', opts, async () => {
+  // Re-uploading a number moves it to the new upload, so the id pinned on the node can end up empty
+  const latest = `up-${Date.now()}-latest`;
+  const L = await makeLeads(['hot'], latest);
   const graph = { nodes: [node('up', 'upload_list', { uploadId: 'does-not-exist' }), node('call', 'voice_call')], edges: [edge('up', 'call')] };
   const done = await executeRun((await createRun(graph))._id, makeDeps(fakeDial(kindOf)));
-  assert.equal(done.status, 'failed');
-  assert.match(done.error, /No leads found for this upload/);
-  assert.equal(stepOf(done, 'up').status, 'failed');
-  assert.equal(stepOf(done, 'call').status, 'pending');
+  assert.equal(done.status, 'completed');
+  assert.ok(stepOf(done, 'up').output.leads >= 1);
+  assert.ok(L.hot._id);
 });
 
 test('the SMS node honours a custom template, adds the opt-out line, and can leave calls running', opts, async () => {
